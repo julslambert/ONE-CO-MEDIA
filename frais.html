@@ -420,7 +420,7 @@ function potParAgence() {
   const m = {};
   const row = (ag) => { const l = ag ? (lab[normAg(ag)] || ag.trim()) : '--'; return (m[l] = m[l] || { provisionne: 0, utilise: 0, utilise_ttc: 0 }); };
   (C.campagnes || []).forEach((c) => { row(c.agence).provisionne += campRetro(c); });
-  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { const r = row(d.agence); r.utilise += d.ht || 0; r.utilise_ttc += d.ttc || 0; });
+  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { const r = row(d.agence); r.utilise += d.ht || 0; r.utilise_ttc += (d.ht || 0) * 1.2; });
   return m;
 }
 
@@ -636,7 +636,7 @@ function openForm(id, opts = {}) {
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn btn-sm" onclick="$('fm-cat').value='';onCatChange()">Annuler</button><button type="button" class="btn btn-sm btn-primary" onclick="createCatInline()">Créer la catégorie</button></div>
   </div>
   <div id="fm-pot-block" style="display:none">
-    <div class="alert alert-warning" style="font-size:12px">Dépense payée sur le pot de rétrocession : elle fait baisser le solde du pot de l’agence, sans toucher aux marges (la rétro est déjà déduite des campagnes).</div>
+    <div class="alert alert-warning" style="font-size:12px">Dépense payée sur le pot de rétrocession : son montant <strong>HT</strong> est déduit du pot HT de l’agence, quelle que soit la TVA (la TVA reste neutre). Elle ne touche pas aux marges : la rétro est déjà déduite des campagnes.</div>
     <div class="form-row"><div class="field"><label>Agence (pot) *</label><select id="fm-agence"><option value="">— Choisir —</option>${agences().map((a) => `<option${normAg(a) === normAg(v.agence) ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
     <div class="field"><label>Régime de TVA *</label><select id="fm-regime" onchange="recalc()">${REGIMES.map((r) => `<option value="${r.id}"${r.id === (v.regime || 'fr20') ? ' selected' : ''}>${esc(r.l)}</option>`).join('')}</select></div></div>
     <div class="form-row triple"><div class="field"><label>Montant HT *</label><input id="fm-ht-pot" inputmode="decimal" value="${d && d.categorie_id === 'cat_pot' ? esc(d.ht) : ''}" oninput="recalc()"></div>
@@ -861,7 +861,7 @@ RENDER.pot = function () {
   const potDeps = deps().filter((d) => d.categorie_id === 'cat_pot').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const pct = T.p > 0 ? Math.min(100, Math.round(T.u / T.p * 100)) : 0;
   $('page-pot').innerHTML = `<div class="section-header"><h2 style="margin:0">Pot de rétrocession</h2><button class="btn btn-primary" onclick="openForm();setTimeout(()=>{$('fm-cat').value='cat_pot';onCatChange();},0)">+ Dépense sur le pot</button></div>
-  <div class="alert alert-info" style="font-size:12px">Provisionné = rétro contractuelle de chaque campagne (outil Campagnes, lecture seule) ; TTC = HT × 1,2 comme dans l’outil Campagnes. Utilisé = dépenses saisies ici sur le pot (TTC réel selon le régime de TVA). Ces dépenses ne réduisent pas les marges.</div>
+  <div class="alert alert-info" style="font-size:12px">Le pot se suit en HT : provisionné = rétro HT de chaque campagne (outil Campagnes, lecture seule) ; chaque dépense est déduite pour son montant HT, quelle que soit sa TVA. Les montants TTC affichés = HT × 1,2. Ces dépenses ne réduisent pas les marges.</div>
   <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
     <div class="metric"><div class="metric-label">Provisionné</div><div class="metric-value warn">${fmt0HT(T.p)}</div><div class="metric-sub">${fmt0(T.pt)} TTC</div></div>
     <div class="metric"><div class="metric-label">Utilisé</div><div class="metric-value neg">${fmt0HT(T.u)}</div><div class="metric-sub">${fmt0(T.ut)} TTC</div></div>
