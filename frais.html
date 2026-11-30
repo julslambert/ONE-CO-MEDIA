@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frais ONE CO">
+<title>ONE CO MEDIA — Frais</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f5f4f1;--bg3:#eeecea;--bg4:#e7e5e2;
+  --text:#111110;--text2:#636058;--text3:#a09d97;
+  --border:rgba(0,0,0,.07);--border2:rgba(0,0,0,.15);
+  --success:#1a6b35;--success-bg:#e8f5ec;--success-bd:#3aaa60;
+  --warning:#7a4500;--warning-bg:#fff4e0;--warning-bd:#e09000;
+  --danger:#8b1a1a;--danger-bg:#fff0f0;--danger-bd:#d93025;
+  --info:#0a4f8c;--info-bg:#e8f2fd;--info-bd:#3b82f6;
+  --sidebar:224px;--r:8px;--rl:12px;--rxl:16px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --mono:"SF Mono","Fira Code",Consolas,monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 1px 4px rgba(0,0,0,.04);
+  --shadow-md:0 2px 8px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.05);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.1),0 2px 8px rgba(0,0,0,.06);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a18;--bg2:#222220;--bg3:#2a2a27;--bg4:#323230;
+  --text:#e8e6df;--text2:#9a9891;--text3:#636158;
+  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.14);
+  --success:#6fcf97;--success-bg:#0d2e1a;--success-bd:#27ae60;
+  --warning:#f6c567;--warning-bg:#2d1800;--warning-bd:#e09000;
+  --danger:#f08080;--danger-bg:#2e0d0d;--danger-bd:#d93025;
+  --info:#7bb8f5;--info-bg:#061e38;--info-bd:#3b82f6;
+  --shadow:0 1px 2px rgba(0,0,0,.25);
+  --shadow-md:0 2px 8px rgba(0,0,0,.3);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.4);
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg3);line-height:1.5;-webkit-font-smoothing:antialiased}
+.app-layout{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar);flex-shrink:0;background:var(--bg);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;z-index:60;overflow:hidden}
+.sidebar-logo{padding:24px 16px 16px;border-bottom:1px solid var(--border)}
+.sidebar-logo-title{font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:-.3px;color:var(--text);line-height:1.2}
+.sidebar-logo-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.sidebar-nav{flex:1;padding:8px 0;overflow-y:auto}
+.sidebar-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);padding:16px 16px 4px}
+.sidebar-btn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 16px;border:none;background:transparent;font-size:13px;font-weight:500;color:var(--text2);font-family:var(--font);cursor:pointer;border-radius:0;transition:all .12s;text-align:left;line-height:1.4;position:relative}
+.sidebar-btn:hover{background:var(--bg2);color:var(--text)}
+.sidebar-btn.active{background:var(--bg2);color:var(--text);font-weight:600}
+.sidebar-btn.active::before{content:\'\';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--info-bd);border-radius:0 2px 2px 0}
+.sidebar-btn .icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px}
+.sidebar-sync{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)}
+.sync-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;transition:background .3s}
+.sync-dot.ok{background:var(--success-bd)}.sync-dot.saving{background:var(--warning-bd)}.sync-dot.err{background:var(--danger-bd)}.sync-dot.off{background:var(--text3)}
+.main-content{margin-left:var(--sidebar);flex:1;min-width:0;display:flex;flex-direction:column}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 24px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);padding:16px 24px;margin-bottom:16px;box-shadow:var(--shadow);transition:box-shadow .15s}
+.card:hover{box-shadow:var(--shadow-md)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+.metric{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);padding:16px;box-shadow:var(--shadow)}
+.metric-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px}
+.metric-value{font-family:var(--font-display);font-size:24px;font-weight:600;color:var(--text);letter-spacing:-.5px;line-height:1}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:6px}
+.pos{color:var(--success)!important}.neg{color:var(--danger)!important}.warn{color:var(--warning)!important}
+h2{font-family:var(--font-display);font-size:22px;font-weight:600;letter-spacing:-.4px;margin-bottom:24px;color:var(--text)}
+h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:8px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px;padding-left:2px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600}
+.badge::before{content:\'\';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.badge-en-cours{background:var(--info-bg);color:var(--info-bd)}.badge-en-cours::before{background:var(--info-bd)}
+.badge-termine{background:var(--success-bg);color:var(--success)}.badge-termine::before{background:var(--success-bd)}
+.badge-en-attente{background:var(--warning-bg);color:var(--warning)}.badge-en-attente::before{background:var(--warning-bd)}
+.badge-annule{background:var(--bg2);color:var(--text3)}.badge-annule::before{background:var(--text3)}
+.badge-paye{background:var(--success-bg);color:var(--success)}.badge-paye::before{background:var(--success-bd)}
+.badge-attente{background:var(--warning-bg);color:var(--warning)}.badge-attente::before{background:var(--warning-bd)}
+.badge-retard{background:var(--danger-bg);color:var(--danger)}.badge-retard::before{background:var(--danger-bd)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;font-size:13px;font-weight:500;font-family:var(--font);transition:all .12s;line-height:1;white-space:nowrap}
+.btn:hover{background:var(--bg2);border-color:var(--text)}.btn:active{transform:scale(.97)}
+.btn-primary{background:#111110;color:#ffffff;border-color:#111110;font-weight:700}.btn-primary:hover{background:#333;border-color:#333;opacity:1}
+.btn-danger{color:var(--danger);border-color:var(--danger-bd)}.btn-danger:hover{background:var(--danger-bg)}
+.btn-success{color:var(--success);border-color:var(--success-bd);background:var(--success-bg)}.btn-success:hover{opacity:.87}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-icon{padding:6px 8px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.form-row.single{grid-template-columns:1fr}.form-row.triple{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px;position:relative}
+.field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text2)}
+.field input,.field select{font-size:13px;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);width:100%;font-family:var(--font);transition:border-color .12s,box-shadow .12s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--info-bd);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.field input::placeholder{color:var(--text3)}.hint{font-size:11px;color:var(--text3);margin-top:4px}
+.ac-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--bg);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg);z-index:200;max-height:200px;overflow-y:auto}
+.ac-item{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:.5px solid var(--border)}
+.ac-item:last-child{border-bottom:none}.ac-item:hover,.ac-item.selected{background:var(--bg2)}
+.ac-item mark{background:transparent;color:var(--text);font-weight:700}
+.table-wrap{overflow-x:auto;margin:0 -2px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+thead{background:var(--bg2)}
+th{text-align:left;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 12px;border-bottom:.5px solid var(--border);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+tr:last-child td{border-bottom:none}tr:hover td{background:var(--bg2)}
+.td-main{font-weight:500}.td-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.chip{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--bg);color:var(--text2);cursor:pointer;transition:all .12s;font-weight:500}
+.chip.active{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.chip:hover:not(.active){border-color:var(--text);color:var(--text)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:100;overflow-y:auto;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.modal{background:var(--bg);border-radius:var(--rxl);border:1px solid var(--border);padding:24px;width:100%;max-width:660px;margin:auto;box-shadow:var(--shadow-lg)}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border);letter-spacing:-.2px}
+.stog{display:inline-flex;border-radius:var(--r);overflow:hidden;border:1px solid var(--border2)}
+.stog button{padding:5px 10px;border:none;border-right:1px solid var(--border2);background:var(--bg);cursor:pointer;color:var(--text2);transition:all .12s;white-space:nowrap;font-family:var(--font);font-size:12px;font-weight:500;line-height:1.4}
+.stog button:last-child{border-right:none}
+.stog button:hover:not(.is-active){background:var(--bg2);color:var(--text)}
+.stog button.is-active.c-attente{background:var(--warning-bg);color:var(--warning);font-weight:700}
+.stog button.is-active.c-retard{background:var(--danger-bg);color:var(--danger);font-weight:700}
+.stog button.is-active.c-paye{background:var(--success-bg);color:var(--success);font-weight:700}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 16px;color:var(--text3);gap:16px;text-align:center}
+.empty-state-icon{width:48px;height:48px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--text2);border:1px solid var(--border)}
+.empty{text-align:center;color:var(--text3);font-size:13px;padding:32px}
+.progress-bar{height:4px;background:var(--bg2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .4s ease}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.sub-section{margin-top:24px;padding-top:24px;border-top:1px solid var(--border)}
+.tag{font-size:11px;padding:2px 7px;border-radius:20px;background:var(--bg2);color:var(--text2);border:.5px solid var(--border2);font-weight:500}
+.alert{padding:12px 16px;border-radius:var(--r);font-size:13px;margin-bottom:16px;line-height:1.6}
+.alert-danger{background:var(--danger-bg);color:var(--danger);border-left:3px solid var(--danger-bd)}
+.alert-warning{background:var(--warning-bg);color:var(--warning);border-left:3px solid var(--warning-bd)}
+.alert-info{background:var(--info-bg);color:var(--info-bd);border-left:3px solid var(--info-bd)}
+.date-il{font-size:12px;padding:5px 9px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);width:116px;font-family:var(--mono)}
+.date-il:focus{outline:none;border-color:var(--info-bd)}
+.date-il::placeholder{color:var(--text3);font-family:var(--font)}
+.row-paye td{opacity:.5}
+.pb{margin-bottom:24px}.pb-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px}
+.actions-cell{display:flex;gap:4px;align-items:center}
+.amount-pos{color:var(--success);font-weight:600}.amount-neg{color:var(--danger);font-weight:600}
+.retro-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--warning-bg);color:var(--warning);border:.5px solid var(--warning-bd);font-weight:600}
+.month-band{background:var(--info-bg);border-left:4px solid var(--info-bd);border-radius:var(--r);padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.month-band-title{font-size:14px;font-weight:700;color:var(--info-bd)}
+.month-band-right{font-size:13px;font-weight:600;color:var(--danger)}
+</style>
+<style>
+.fr-top{display:none}
+.fr-mobile-only{display:none!important}
+.big-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.big-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:26px 12px;border-radius:var(--rl);border:1.5px solid var(--border2);background:var(--bg);cursor:pointer;font-family:var(--font);font-size:15px;font-weight:600;color:var(--text);box-shadow:var(--shadow)}
+.big-btn .ic{font-size:30px}
+.big-btn.primary{background:#111110;color:#fff;border-color:#111110}
+.big-btn:active{transform:scale(.98)}
+.list-item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:.5px solid var(--border);cursor:pointer}
+.list-item:hover{background:var(--bg2)}
+.list-item:last-child{border-bottom:none}
+.li-main{flex:1;min-width:0}
+.li-title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-sub{font-size:12px;color:var(--text2);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.li-amt{text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+.li-amt small{display:block;font-weight:400;font-size:11px;color:var(--text2)}
+.pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px}
+.pill-pot{background:var(--warning-bg);color:var(--warning)}
+.pill-perso{background:var(--danger-bg);color:var(--danger)}
+.pill-ok{background:var(--success-bg);color:var(--success)}
+.pill-camp{background:var(--info-bg);color:var(--info-bd)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filters select,.filters input{font-size:13px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);font-family:var(--font)}
+.field textarea{font-size:13px;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);width:100%;font-family:var(--font);min-height:60px}
+.scan-status{padding:10px 14px;border-radius:var(--r);font-size:13px;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--border2);border-radius:var(--r);overflow:hidden}
+.seg button{border:none;background:var(--bg);padding:8px 12px;font-size:13px;font-family:var(--font);cursor:pointer;color:var(--text2);border-right:1px solid var(--border2)}
+.seg button:last-child{border-right:none}
+.seg button.on{background:#111110;color:#fff;font-weight:600}
+.cat-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:.5px solid var(--border)}
+.cat-row:last-child{border-bottom:none}
+.cat-row .nm{flex:1;font-weight:500}
+.cat-row.off .nm{color:var(--text3);text-decoration:line-through}
+.sum-row{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:.5px solid var(--border);font-size:13px}
+.sum-row:last-child{border-bottom:none}
+.sum-row strong{font-weight:700}
+.preview-img{max-width:100%;max-height:220px;border-radius:var(--r);border:1px solid var(--border);margin-bottom:12px;display:block}
+@media(max-width:760px){
+  .fr-mobile-only{display:flex!important}
+  .sidebar{display:none}
+  .main-content{margin-left:0}
+  .wrap{padding:16px 12px 90px}
+  .fr-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+  .fr-top .t{font-weight:700;font-size:15px}
+  .fr-top .s{font-size:11px;color:var(--text3)}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);display:flex;z-index:60;padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar button{flex:1;border:none;background:none;padding:8px 2px 10px;font-size:10px;color:var(--text2);font-family:var(--font);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tabbar button .icon{font-size:19px}
+  .tabbar button.active{color:var(--text);font-weight:700}
+  .form-row,.form-row.triple{grid-template-columns:1fr}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{border-radius:var(--rxl) var(--rxl) 0 0;max-height:94vh;overflow-y:auto;padding:18px 16px 28px}
+  .metrics{grid-template-columns:1fr 1fr!important}
+  h2{font-size:19px;margin-bottom:16px}
+}
+@media(min-width:761px){.tabbar{display:none}}
+</style>
+</head>
+<body>
+<div class="fr-top"><div><div class="t">ONE CO MEDIA — Frais</div><div class="s" id="sync-status-m">Chargement...</div></div><a class="btn btn-sm" href="index.html">Campagnes</a></div>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-title">ONE CO MEDIA</div>
+      <div class="sidebar-logo-sub">Frais</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Saisie</div>
+      <button class="sidebar-btn active" data-page="saisie" onclick="showPage('saisie')"><span class="icon">📷</span>Nouveau frais</button>
+      <button class="sidebar-btn" data-page="depenses" onclick="showPage('depenses')"><span class="icon">🧾</span>Dépenses</button>
+      <div class="sidebar-section">Suivi</div>
+      <button class="sidebar-btn" data-page="pot" onclick="showPage('pot')"><span class="icon">🔄</span>Pot de rétrocession</button>
+      <button class="sidebar-btn" data-page="rembours" onclick="showPage('rembours')"><span class="icon">💶</span>Remboursements</button>
+      <button class="sidebar-btn" data-page="synthese" onclick="showPage('synthese')"><span class="icon">📊</span>Synthèse</button>
+      <div class="sidebar-section">Comptable</div>
+      <button class="sidebar-btn" data-page="export" onclick="showPage('export')"><span class="icon">⬇</span>Exports</button>
+      <button class="sidebar-btn" data-page="params" onclick="showPage('params')"><span class="icon">⚙</span>Paramètres</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-sync"><span class="sync-dot off" id="sync-dot"></span><span id="sync-status">Non connecté</span></div>
+      <a class="btn btn-sm" style="justify-content:center" href="index.html">← Outil Campagnes</a>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="wrap">
+      <div id="page-saisie" class="page active"></div>
+      <div id="page-depenses" class="page"></div>
+      <div id="page-pot" class="page"></div>
+      <div id="page-rembours" class="page"></div>
+      <div id="page-synthese" class="page"></div>
+      <div id="page-export" class="page"></div>
+      <div id="page-params" class="page"></div>
+    </div>
+  </main>
+</div>
+<nav class="tabbar">
+  <button data-page="saisie" class="active" onclick="showPage('saisie')"><span class="icon">📷</span>Saisir</button>
+  <button data-page="depenses" onclick="showPage('depenses')"><span class="icon">🧾</span>Dépenses</button>
+  <button data-page="pot" onclick="showPage('pot')"><span class="icon">🔄</span>Pot</button>
+  <button data-page="rembours" onclick="showPage('rembours')"><span class="icon">💶</span>Rembours.</button>
+  <button data-page="plus" onclick="showPage('synthese')"><span class="icon">⋯</span>Plus</button>
+</nav>
+<div id="modal-container"></div>
+<input type="file" id="scan-input" accept="image/*,application/pdf" style="display:none">
+<input type="file" id="scan-input-camera" accept="image/*" capture="environment" style="display:none">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════════════
+// ONE CO MEDIA — Outil Frais
+// Données propres : clé "frais" du stockage Cloudflare (lecture/écriture)
+// Données campagnes : clé "data" (LECTURE SEULE — jamais écrite ici)
+// ════════════════════════════════════════════════════════════════════
+'use strict';
+const PROXY = 'https://oneco-proxy.julslambert.workers.dev';
+const KEY_PWD = 'oneco_app_key';          // même mot de passe que l'outil Campagnes
+// Mode essai : frais gardés uniquement sur l'appareil, rien n'est écrit dans Cloudflare
+const ESSAI = typeof window !== 'undefined' && window.FRAIS_ESSAI === true;
+const KEY_LOCAL = ESSAI ? 'oneco_frais_essai' : 'oneco_frais_v1'; // copie locale des frais
+const KEY_CAMP = 'oneco_frais_campcache';  // copie locale (lecture) des campagnes
+const KEY_USER = 'influence_user_presence';
+const CLAUDE_MODEL = 'claude-opus-4-5';
+
+// ─── Référentiels ──────────────────────────────────────────────────
+const GROUPES = [
+  { id: 'variable', l: 'Frais variables' },
+  { id: 'fixe', l: 'Frais fixes' },
+  { id: 'autre', l: 'Autres' },
+  { id: 'pot', l: 'Pot de rétrocession' },
+];
+const DEFAULT_CATS = [
+  ['cat_restaurants', 'Restaurants', 'variable'],
+  ['cat_hotels', 'Hôtels', 'variable'],
+  ['cat_transports', 'Transports (train, avion, taxi/VTC)', 'variable'],
+  ['cat_vehicule', 'Véhicule (carburant, péage, parking)', 'variable'],
+  ['cat_seminaires', 'Séminaires', 'variable'],
+  ['cat_cadeaux', 'Cadeaux (clients, créateurs)', 'variable'],
+  ['cat_loyer', 'Loyer', 'fixe'],
+  ['cat_telephone', 'Téléphone / internet', 'fixe'],
+  ['cat_honoraires', 'Honoraires (comptable, juridique)', 'fixe'],
+  ['cat_logiciels', 'Logiciels et abonnements', 'fixe'],
+  ['cat_assurances', 'Assurances', 'fixe'],
+  ['cat_banque', 'Frais bancaires', 'fixe'],
+  ['cat_fournitures', 'Fournitures / matériel', 'autre'],
+  ['cat_pub', 'Publicité / marketing ONE CO', 'autre'],
+  ['cat_divers', 'Divers', 'autre'],
+  ['cat_pot', 'Dépense sur le pot de rétrocession', 'pot'],
+];
+const REGIMES = [
+  { id: 'fr20', l: 'TVA France 20 %', taux: 20 },
+  { id: 'fr10', l: 'TVA France 10 %', taux: 10 },
+  { id: 'fr55', l: 'TVA France 5,5 %', taux: 5.5 },
+  { id: 'non_assuj', l: 'Non assujetti / franchise en base', taux: 0 },
+  { id: 'autoliq_ue', l: 'Autoliquidation intracommunautaire (UE)', taux: 0 },
+  { id: 'autoliq_hue', l: 'Autoliquidation hors UE', taux: 0 },
+  { id: 'hors_champ', l: 'Hors champ / exonéré', taux: 0 },
+];
+const PAYE_PAR = [
+  { id: 'cb_pro', l: 'CB pro' },
+  { id: 'cb_perso', l: 'CB perso' },
+  { id: 'virement', l: 'Virement' },
+];
+
+// ─── Utilitaires ───────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const num = (v) => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const fmt = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+const fmt0 = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtD = (d) => { if (!d) return '--'; const [y, m, j] = d.split('-'); return `${j}/${m}/${y}`; };
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const moisLabel = (k) => { if (!k || k.length < 7) return 'Sans date'; const [y, m] = k.split('-'); return `${MOIS[parseInt(m, 10) - 1]} ${y}`; };
+const myName = () => { try { return localStorage.getItem(KEY_USER) || ''; } catch (e) { return ''; } };
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+// ─── Accès au relais (mot de passe) ────────────────────────────────
+function getKey() {
+  let k = lsGet(KEY_PWD);
+  if (!k) { k = (prompt('Mot de passe ONE CO MEDIA :') || '').trim(); if (k) lsSet(KEY_PWD, k); }
+  return k || '';
+}
+let authFailed = false;
+async function api(path, opts = {}) {
+  const o = Object.assign({}, opts);
+  o.headers = Object.assign({}, o.headers || {}, { 'X-App-Key': getKey() });
+  o.cache = 'no-store';
+  const r = await fetch(PROXY + path, o);
+  if (r.status === 401 && !authFailed) {
+    authFailed = true;
+    try { localStorage.removeItem(KEY_PWD); } catch (e) {}
+    alert('Mot de passe incorrect. Merci de le saisir à nouveau.');
+    location.reload();
+  }
+  return r;
+}
+
+// ─── Modèle de données & fusion ────────────────────────────────────
+let F = { categories: [], depenses: [], params: { dirigeants: [], updated_at: 0 }, _lastModified: 0 };
+let C = { campagnes: [], createurs: [], factures_clients: [], _lastModified: 0 }; // lecture seule
+
+function mergeById(a = [], b = []) {
+  const m = new Map();
+  for (const x of a) if (x && x.id) m.set(x.id, x);
+  for (const y of b) {
+    if (!y || !y.id) continue;
+    const x = m.get(y.id);
+    if (!x || (y.updated_at || 0) > (x.updated_at || 0)) m.set(y.id, y);
+  }
+  return [...m.values()];
+}
+function mergeDocs(a, b) {
+  a = a || {}; b = b || {};
+  const pa = a.params || { updated_at: 0 }, pb = b.params || { updated_at: 0 };
+  return {
+    categories: mergeById(a.categories, b.categories),
+    depenses: mergeById(a.depenses, b.depenses),
+    params: (pb.updated_at || 0) > (pa.updated_at || 0) ? pb : pa,
+    _lastModified: Math.max(a._lastModified || 0, b._lastModified || 0),
+  };
+}
+function ensureDefaults(doc) {
+  doc.categories = doc.categories || [];
+  const have = new Set(doc.categories.map((c) => c.id));
+  DEFAULT_CATS.forEach(([id, nom, groupe], i) => {
+    if (!have.has(id)) doc.categories.push({ id, nom, groupe, actif: true, ordre: i, updated_at: 0 });
+  });
+  doc.depenses = doc.depenses || [];
+  doc.params = doc.params || { dirigeants: [], updated_at: 0 };
+  doc.params.dirigeants = doc.params.dirigeants || [];
+  return doc;
+}
+const deps = () => F.depenses.filter((d) => !d.deleted);
+const cat = (id) => F.categories.find((c) => c.id === id) || { nom: '(catégorie supprimée)', groupe: 'autre' };
+const catsActives = () => F.categories.filter((c) => c.actif !== false);
+const regime = (id) => REGIMES.find((r) => r.id === id);
+const camp = (id) => C.campagnes.find((c) => c.id === id);
+
+// ─── Calculs campagnes (repris de l'outil Campagnes, lecture seule) ─
+const isFakeFC = (f) => !f.numero || f.numero.trim().toUpperCase() === 'FC';
+function campCA(c) {
+  const fc = (C.factures_clients || []).filter((f) => f.campagne_id === c.id && !isFakeFC(f));
+  const fact = fc.reduce((s, f) => s + (f.montant_ht || 0), 0);
+  return fact || (c.budget_ht || 0);
+}
+const campRetro = (c) => campCA(c) * (c.retrocession_pct || 0) / 100;
+const campCreateurs = (c) => (C.createurs || []).filter((x) => x.campagne_id === c.id).reduce((s, x) => s + (x.montant_ht || 0), 0);
+const campMarge = (c) => campCA(c) - campCreateurs(c) - campRetro(c);
+function campMois(c) {
+  const fc = (C.factures_clients || []).filter((f) => f.campagne_id === c.id);
+  const d = fc.length ? fc[0].date_emission : c.date_facture_emission;
+  return d ? d.slice(0, 7) : '';
+}
+function agences() {
+  const s = new Set((C.campagnes || []).map((c) => c.agence).filter(Boolean));
+  deps().filter((d) => d.categorie_id === 'cat_pot' && d.agence).forEach((d) => s.add(d.agence));
+  return [...s].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+function potParAgence() {
+  const m = {};
+  const row = (ag) => (m[ag] = m[ag] || { provisionne: 0, utilise: 0 });
+  (C.campagnes || []).forEach((c) => { row(c.agence || '--').provisionne += campRetro(c); });
+  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { row(d.agence || '--').utilise += d.ht || 0; });
+  return m;
+}
+
+// ─── Stockage local & synchronisation ──────────────────────────────
+let pushTimer = null, syncing = false;
+function setSync(st, msg) {
+  const dot = $('sync-dot'); if (dot) dot.className = 'sync-dot ' + st;
+  const l = $('sync-status'); if (l) l.textContent = msg;
+  const m = $('sync-status-m'); if (m) m.textContent = msg;
+}
+const hhmm = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function loadLocal() {
+  try { const s = lsGet(KEY_LOCAL); if (s) F = JSON.parse(s); } catch (e) {}
+  ensureDefaults(F);
+  try { const c = lsGet(KEY_CAMP); if (c) C = JSON.parse(c); } catch (e) {}
+}
+const saveLocal = () => lsSet(KEY_LOCAL, JSON.stringify(F));
+function save() {
+  F._lastModified = Date.now();
+  saveLocal();
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushFrais, 800);
+}
+async function fetchRemoteFrais() {
+  const r = await api('/gh/frais');
+  if (!r.ok) throw new Error('lecture ' + r.status);
+  return await r.json();
+}
+async function pushFrais() {
+  if (ESSAI) { saveLocal(); setSync('ok', 'Mode essai — enregistré sur cet appareil'); return; }
+  if (syncing) { clearTimeout(pushTimer); pushTimer = setTimeout(pushFrais, 800); return; }
+  syncing = true; setSync('saving', 'Sauvegarde...');
+  try {
+    const remote = await fetchRemoteFrais();
+    const merged = ensureDefaults(mergeDocs(F, remote));
+    const r = await api('/gh/frais', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(merged) });
+    if (!r.ok) throw new Error('écriture ' + r.status);
+    F = mergeDocs(F, merged); ensureDefaults(F); saveLocal();
+    setSync('ok', 'Synchronisé ' + hhmm());
+  } catch (e) { setSync('err', 'Erreur sync — réessai auto'); clearTimeout(pushTimer); pushTimer = setTimeout(pushFrais, 15000); }
+  finally { syncing = false; }
+}
+async function pullFrais() {
+  if (ESSAI) { setSync('ok', 'Mode essai — données sur cet appareil'); return false; }
+  try {
+    const remote = await fetchRemoteFrais();
+    const sig = () => F.depenses.map((d) => d.id + ':' + (d.updated_at || 0)).sort().join('|') + '#' + F.categories.map((c) => c.id + ':' + (c.updated_at || 0)).sort().join('|') + '#' + (F.params.updated_at || 0);
+    const before = sig();
+    const localHasMore = needsPush(remote);
+    F = ensureDefaults(mergeDocs(F, remote)); saveLocal();
+    if (localHasMore) pushFrais(); else setSync('ok', 'Synchronisé ' + hhmm());
+    return before !== sig();
+  } catch (e) { setSync('err', 'Hors ligne — données locales'); return false; }
+}
+function needsPush(remote) {
+  const rm = new Map(((remote && remote.depenses) || []).map((d) => [d.id, d.updated_at || 0]));
+  if (F.depenses.some((d) => (d.updated_at || 0) > (rm.get(d.id) ?? -1))) return true;
+  const rc = new Map(((remote && remote.categories) || []).map((d) => [d.id, d.updated_at || 0]));
+  if (F.categories.some((d) => (d.updated_at || 0) > 0 && (d.updated_at || 0) > (rc.get(d.id) ?? -1))) return true;
+  return (F.params.updated_at || 0) > ((remote && remote.params && remote.params.updated_at) || 0);
+}
+async function pullCampagnes() {
+  try {
+    const r = await api('/gh/data');
+    if (!r.ok) return;
+    const d = await r.json();
+    C = {
+      campagnes: (d.campagnes || []).map((c) => ({ id: c.id, nom: c.nom, agence: c.agence, budget_ht: c.budget_ht, retrocession_pct: c.retrocession_pct, statut: c.statut, date_facture_emission: c.date_facture_emission })),
+      createurs: (d.createurs || []).map((x) => ({ campagne_id: x.campagne_id, emetteur: x.emetteur || x.nom || '', createur: x.createur || x.handle || '', montant_ht: x.montant_ht || 0 })),
+      factures_clients: (d.factures_clients || []).map((f) => ({ campagne_id: f.campagne_id, numero: f.numero, montant_ht: f.montant_ht || 0, date_emission: f.date_emission })),
+      frais: d.frais || [],
+      retrocessions_paiements: d.retrocessions_paiements || [],
+      _lastModified: d._lastModified || 0,
+    };
+    lsSet(KEY_CAMP, JSON.stringify(C));
+  } catch (e) {}
+}
+
+// ─── Navigation ────────────────────────────────────────────────────
+let curPage = 'saisie';
+const RENDER = {};
+function showPage(p) {
+  curPage = p;
+  document.querySelectorAll('.page').forEach((x) => x.classList.toggle('active', x.id === 'page-' + p));
+  document.querySelectorAll('.sidebar-btn[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === p));
+  const plus = ['synthese', 'export', 'params'];
+  document.querySelectorAll('.tabbar button').forEach((x) => x.classList.toggle('active', x.dataset.page === p || (x.dataset.page === 'plus' && plus.includes(p))));
+  (RENDER[p] || (() => {}))();
+  window.scrollTo({ top: 0 });
+}
+const refresh = () => (RENDER[curPage] || (() => {}))();
+const closeModal = () => { $('modal-container').innerHTML = ''; };
+const closeModalIfBg = (e) => { if (e.target === e.currentTarget) closeModal(); };
+const mobileNav = () => `<div class="chip-row fr-mobile-only" style="margin-bottom:14px">${[['synthese', 'Synthèse'], ['export', 'Exports'], ['params', 'Paramètres']].map(([p, l]) => `<span class="chip ${curPage === p ? 'active' : ''}" onclick="showPage('${p}')">${l}</span>`).join('')}</div>`;
+
+// ─── Page : Nouveau frais ──────────────────────────────────────────
+RENDER.saisie = function () {
+  const recents = deps().sort((a, b) => (b.created_at || 0) - (a.created_at || 0)).slice(0, 5);
+  const aRemb = deps().filter((d) => d.paye_par === 'cb_perso' && !d.rembourse);
+  $('page-saisie').innerHTML = `<h2>Nouveau frais</h2>
+  <div class="big-actions">
+    <button class="big-btn primary" onclick="startScan(true)"><span class="ic">📷</span>Scanner un ticket</button>
+    <button class="big-btn" onclick="openForm()"><span class="ic">✏️</span>Saisie manuelle</button>
+  </div>
+  <div style="margin:-10px 0 22px;font-size:12px;color:var(--text3)">Ticket déjà photographié ou facture PDF ? <a href="#" onclick="startScan(false);return false">Importer un fichier</a></div>
+  ${aRemb.length ? `<div class="alert alert-warning" style="cursor:pointer" onclick="showPage('rembours')">${aRemb.length} frais payé${aRemb.length > 1 ? 's' : ''} en CB perso à rembourser — ${fmt(aRemb.reduce((s, d) => s + (d.ttc || 0), 0))}</div>` : ''}
+  <div class="sl">Dernières saisies</div>
+  <div class="card" style="padding:0">${recents.length ? recents.map(itemHTML).join('') : '<div class="empty">Aucun frais pour l’instant</div>'}</div>`;
+};
+function itemHTML(d) {
+  const c = cat(d.categorie_id);
+  const cp = d.campagne_id ? camp(d.campagne_id) : null;
+  return `<div class="list-item" onclick="openForm('${d.id}')">
+    <div class="li-main">
+      <div class="li-title">${esc(d.fournisseur || d.libelle || c.nom)}</div>
+      <div class="li-sub"><span>${fmtD(d.date)}</span><span>· ${esc(c.nom)}</span>
+        ${d.categorie_id === 'cat_pot' ? `<span class="pill pill-pot">Pot ${esc(d.agence || '')}</span>` : ''}
+        ${d.paye_par === 'cb_perso' ? `<span class="pill ${d.rembourse ? 'pill-ok' : 'pill-perso'}">${d.rembourse ? 'Remboursé' : 'À rembourser'}${d.dirigeant ? ' · ' + esc(d.dirigeant) : ''}</span>` : ''}
+        ${cp ? `<span class="pill pill-camp">${esc(cp.nom)}</span>` : ''}
+      </div>
+    </div>
+    <div class="li-amt">${fmt(d.ttc)}<small>${d.tva ? 'TVA ' + fmt(d.tva) : 'sans TVA'}</small></div>
+  </div>`;
+}
+
+// ─── Scan de ticket (Claude) ───────────────────────────────────────
+function startScan(camera) {
+  const inp = $(camera ? 'scan-input-camera' : 'scan-input');
+  inp.value = '';
+  inp.onchange = () => { if (inp.files[0]) scanFile(inp.files[0]); };
+  inp.click();
+}
+async function fileToBlock(file) {
+  if (file.type === 'application/pdf') {
+    if (file.size > 4.5 * 1024 * 1024) throw new Error('PDF trop lourd (max 4,5 Mo)');
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = () => rej(new Error('lecture impossible')); r.readAsDataURL(file); });
+    return { block: { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } }, preview: null };
+  }
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Format d’image non lu par ce navigateur (essayez une photo JPEG)')); i.src = url; });
+  const max = 1600, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  URL.revokeObjectURL(url);
+  const dataUrl = cv.toDataURL('image/jpeg', 0.8);
+  return { block: { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',')[1] } }, preview: dataUrl };
+}
+async function scanFile(file) {
+  openForm(null, { scanning: true });
+  const st = $('scan-status');
+  try {
+    const { block, preview } = await fileToBlock(file);
+    if (preview && $('scan-preview')) { $('scan-preview').src = preview; $('scan-preview').style.display = 'block'; }
+    st.textContent = 'Lecture du justificatif par Claude...';
+    const catList = catsActives().filter((c) => c.groupe !== 'pot').map((c) => c.nom).join(' | ');
+    const prompt = `Tu lis un justificatif de dépense (ticket de caisse, note de restaurant, facture). Réponds UNIQUEMENT en JSON valide, sans markdown, au format :
+{"date":"YYYY-MM-DD","fournisseur":"nom du commerce ou fournisseur","libelle":"description courte","ttc":0,"tva":0,"categorie":"une valeur exacte de la liste ou vide","lisible":true}
+Règles : ttc = montant total payé en euros ; tva = montant TOTAL de TVA indiqué (somme si plusieurs taux), 0 si absent ; ne devine pas un montant illisible (mets 0 et lisible=false). Liste des catégories : ${catList}`;
+    let resp, lastErr;
+    for (let i = 1; i <= 3; i++) {
+      try {
+        resp = await api('/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 600, messages: [{ role: 'user', content: [block, { type: 'text', text: prompt }] }] }) });
+        if (resp.ok) break;
+        lastErr = 'API ' + resp.status;
+      } catch (e) { lastErr = e.message; }
+      if (i < 3) { st.textContent = `Nouvelle tentative (${i}/3)...`; await new Promise((r) => setTimeout(r, 1500 * i)); }
+    }
+    if (!resp || !resp.ok) throw new Error(lastErr || 'API');
+    const data = await resp.json();
+    const raw = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+    const info = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const setV = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null && String(v) !== '' && v !== 0) el.value = v; };
+    setV('fm-date', /^\d{4}-\d{2}-\d{2}$/.test(info.date || '') ? info.date : '');
+    setV('fm-fournisseur', info.fournisseur); setV('fm-libelle', info.libelle);
+    setV('fm-ttc', info.ttc ? r2(info.ttc) : ''); setV('fm-tva', info.tva ? r2(info.tva) : '');
+    if (info.categorie) { const c = catsActives().find((x) => x.nom.toLowerCase() === String(info.categorie).toLowerCase()); if (c) { $('fm-cat').value = c.id; onCatChange(); } }
+    window._formSource = 'scan';
+    recalc();
+    st.className = 'scan-status alert-' + (info.lisible === false ? 'warning' : 'info');
+    st.textContent = info.lisible === false ? 'Ticket partiellement lisible : vérifiez et complétez les montants.' : 'Champs pré-remplis : vérifiez avant d’enregistrer.';
+  } catch (e) {
+    st.className = 'scan-status alert-danger';
+    st.textContent = 'Lecture impossible (' + e.message + '). Saisissez les champs à la main.';
+  }
+}
+
+// ─── Formulaire dépense ────────────────────────────────────────────
+function campOptions(sel) {
+  const list = [...(C.campagnes || [])].sort((a, b) => (campMois(b) || '').localeCompare(campMois(a) || ''));
+  return `<option value="">— Aucune —</option>` + list.map((c) => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nom)} — ${esc(c.agence || '')}</option>`).join('');
+}
+function catOptions(sel) {
+  return GROUPES.map((g) => {
+    const cs = F.categories.filter((c) => c.groupe === g.id && (c.actif !== false || c.id === sel)).sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99) || a.nom.localeCompare(b.nom, 'fr'));
+    return cs.length ? `<optgroup label="${esc(g.l)}">${cs.map((c) => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+}
+function openForm(id, opts = {}) {
+  const d = id ? F.depenses.find((x) => x.id === id) : null;
+  const v = d || { date: today(), paye_par: 'cb_pro', categorie_id: '', regime: 'fr20', dirigeant: myName() };
+  window._formSource = d ? d.source : 'manuel';
+  const dirs = F.params.dirigeants.length ? F.params.dirigeants : (myName() ? [myName()] : []);
+  const createursList = [...new Set((C.createurs || []).map((x) => x.emetteur).filter(Boolean))].sort();
+  $('modal-container').innerHTML = `<div class="modal-overlay" onclick="closeModalIfBg(event)"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-title"><span>${d ? 'Modifier le frais' : 'Nouveau frais'}</span><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
+  ${opts.scanning ? `<img id="scan-preview" class="preview-img" style="display:none" alt=""><div id="scan-status" class="scan-status alert-info">Préparation de l’image...</div>` : ''}
+  <div class="form-row"><div class="field"><label>Catégorie *</label><select id="fm-cat" onchange="onCatChange()"><option value="">— Choisir —</option>${catOptions(v.categorie_id)}</select></div>
+  <div class="field"><label>Date *</label><input id="fm-date" type="date" value="${esc(v.date || '')}"></div></div>
+  <div id="fm-pot-block" style="display:none">
+    <div class="alert alert-warning" style="font-size:12px">Dépense payée sur le pot de rétrocession : elle fait baisser le solde du pot de l’agence, sans toucher aux marges (la rétro est déjà déduite des campagnes).</div>
+    <div class="form-row"><div class="field"><label>Agence (pot) *</label><select id="fm-agence"><option value="">— Choisir —</option>${agences().map((a) => `<option${a === v.agence ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
+    <div class="field"><label>Régime de TVA *</label><select id="fm-regime" onchange="recalc()">${REGIMES.map((r) => `<option value="${r.id}"${r.id === (v.regime || 'fr20') ? ' selected' : ''}>${esc(r.l)}</option>`).join('')}</select></div></div>
+    <div class="form-row triple"><div class="field"><label>Montant HT *</label><input id="fm-ht-pot" inputmode="decimal" value="${d && d.categorie_id === 'cat_pot' ? esc(d.ht) : ''}" oninput="recalc()"></div>
+    <div class="field"><label>TVA</label><input id="fm-tva-pot" readonly style="opacity:.7"></div>
+    <div class="field"><label>TTC</label><input id="fm-ttc-pot" readonly style="opacity:.7"></div></div>
+    <div class="hint" id="fm-pot-solde" style="margin:-8px 0 12px"></div>
+  </div>
+  <div id="fm-std-block">
+    <div class="form-row triple"><div class="field"><label>Montant TTC *</label><input id="fm-ttc" inputmode="decimal" value="${d && d.categorie_id !== 'cat_pot' ? esc(d.ttc) : ''}" oninput="recalc()"></div>
+    <div class="field"><label>dont TVA</label><input id="fm-tva" inputmode="decimal" value="${d && d.categorie_id !== 'cat_pot' && d.tva ? esc(d.tva) : ''}" oninput="recalc()" placeholder="0"></div>
+    <div class="field"><label>HT (calculé)</label><input id="fm-ht" readonly style="opacity:.7"></div></div>
+  </div>
+  <div class="form-row"><div class="field"><label>Fournisseur</label><input id="fm-fournisseur" value="${esc(v.fournisseur || '')}" placeholder="ex : Le Train Bleu, SNCF..."></div>
+  <div class="field"><label>Libellé</label><input id="fm-libelle" value="${esc(v.libelle || '')}" placeholder="ex : Déjeuner client Havas"></div></div>
+  <div class="field" style="margin-bottom:14px"><label>Payé par</label>
+    <div class="seg" id="fm-paye">${PAYE_PAR.map((p) => `<button type="button" data-v="${p.id}" class="${(v.paye_par || 'cb_pro') === p.id ? 'on' : ''}" onclick="setPaye('${p.id}')">${p.l}</button>`).join('')}</div></div>
+  <div id="fm-perso-block" style="display:none"><div class="form-row">
+    <div class="field"><label>Dirigeant à rembourser *</label>${dirs.length ? `<select id="fm-dirigeant">${dirs.map((x) => `<option${x === v.dirigeant ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : `<input id="fm-dirigeant" value="${esc(v.dirigeant || '')}" placeholder="Prénom">`}</div>
+    <div class="field"><label>Remboursement</label><label style="display:flex;gap:8px;align-items:center;font-size:13px;text-transform:none;letter-spacing:0;font-weight:500;padding-top:8px"><input type="checkbox" id="fm-rembourse" style="width:auto"${v.rembourse ? ' checked' : ''}> Déjà remboursé</label></div>
+  </div></div>
+  <hr class="divider"><div class="sl">Rattachement (facultatif, pour retrouver le frais)</div>
+  <div class="form-row"><div class="field"><label>Campagne</label><select id="fm-camp" onchange="onCampChange()">${campOptions(v.campagne_id)}</select></div>
+  <div class="field"><label>Client</label><input id="fm-client" list="dl-agences" value="${esc(v.client || '')}" placeholder="Agence ou marque"></div></div>
+  <div class="form-row single"><div class="field"><label>Créateurs concernés</label><input id="fm-createurs" list="dl-createurs" value="${esc(v.createurs || '')}" placeholder="Noms séparés par des virgules"></div></div>
+  <datalist id="dl-agences">${agences().map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
+  <datalist id="dl-createurs">${createursList.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
+  <div class="form-row single"><div class="field"><label>Note</label><textarea id="fm-note">${esc(v.note || '')}</textarea></div></div>
+  ${d && d.source === 'migration' ? '<div class="hint" style="margin-bottom:10px">Frais repris de l’outil Campagnes — vérifiez la catégorie et le moyen de paiement.</div>' : ''}
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">
+    ${d ? `<button class="btn btn-danger" onclick="delDepense('${d.id}')">Supprimer</button>` : ''}
+    <button class="btn" onclick="closeModal()">Annuler</button>
+    <button class="btn btn-primary" onclick="saveDepense(${d ? `'${d.id}'` : 'null'})">Enregistrer</button>
+  </div></div></div>`;
+  window._paye = v.paye_par || 'cb_pro';
+  onCatChange(); setPaye(window._paye); recalc();
+}
+function onCatChange() {
+  const pot = $('fm-cat').value === 'cat_pot';
+  $('fm-pot-block').style.display = pot ? '' : 'none';
+  $('fm-std-block').style.display = pot ? 'none' : '';
+  recalc();
+}
+function onCampChange() {
+  const c = camp($('fm-camp').value);
+  if (c && !$('fm-client').value) $('fm-client').value = c.agence || '';
+  if (c && $('fm-cat').value === 'cat_pot' && !$('fm-agence').value && c.agence) $('fm-agence').value = c.agence;
+  updatePotSolde();
+}
+function setPaye(p) {
+  window._paye = p;
+  document.querySelectorAll('#fm-paye button').forEach((b) => b.classList.toggle('on', b.dataset.v === p));
+  $('fm-perso-block').style.display = p === 'cb_perso' ? '' : 'none';
+}
+function recalc() {
+  if (!$('fm-cat')) return;
+  if ($('fm-cat').value === 'cat_pot') {
+    const ht = num($('fm-ht-pot').value), rg = regime($('fm-regime').value) || REGIMES[0];
+    const tva = r2(ht * rg.taux / 100);
+    $('fm-tva-pot').value = ht ? tva.toFixed(2) : '';
+    $('fm-ttc-pot').value = ht ? r2(ht + tva).toFixed(2) : '';
+    updatePotSolde();
+  } else {
+    const ttc = num($('fm-ttc').value), tva = num($('fm-tva').value);
+    $('fm-ht').value = ttc ? r2(ttc - tva).toFixed(2) : '';
+  }
+}
+function updatePotSolde() {
+  const el = $('fm-pot-solde'); if (!el) return;
+  const ag = $('fm-agence').value; if (!ag) { el.textContent = ''; return; }
+  const p = potParAgence()[ag] || { provisionne: 0, utilise: 0 };
+  const restant = p.provisionne - p.utilise;
+  el.innerHTML = `Solde du pot ${esc(ag)} avant cette dépense : <strong style="color:${restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${fmt(restant)}</strong>`;
+}
+function saveDepense(id) {
+  const catId = $('fm-cat').value;
+  if (!catId) return alert('Choisissez une catégorie.');
+  const date = $('fm-date').value; if (!date) return alert('La date est requise.');
+  const pot = catId === 'cat_pot';
+  let ht, tva, ttc, regimeId = null, agence = '';
+  if (pot) {
+    ht = r2(num($('fm-ht-pot').value)); if (!ht) return alert('Le montant HT est requis.');
+    agence = $('fm-agence').value; if (!agence) return alert('Choisissez l’agence dont le pot est utilisé.');
+    regimeId = $('fm-regime').value; const rg = regime(regimeId);
+    tva = r2(ht * rg.taux / 100); ttc = r2(ht + tva);
+    const p = potParAgence()[agence] || { provisionne: 0, utilise: 0 };
+    const old = id ? (F.depenses.find((x) => x.id === id) || {}) : {};
+    const dejaCompte = old.categorie_id === 'cat_pot' && old.agence === agence ? (old.ht || 0) : 0;
+    const restant = p.provisionne - p.utilise + dejaCompte - ht;
+    if (restant < 0 && !confirm(`Attention : cette dépense dépasse le solde du pot ${agence} (solde après dépense : ${fmt(restant)}). Enregistrer quand même ?`)) return;
+  } else {
+    ttc = r2(num($('fm-ttc').value)); if (!ttc) return alert('Le montant TTC est requis.');
+    tva = r2(num($('fm-tva').value)); if (tva > ttc) return alert('La TVA ne peut pas dépasser le TTC.');
+    ht = r2(ttc - tva);
+  }
+  const paye = window._paye || 'cb_pro';
+  const dirigeant = paye === 'cb_perso' ? ($('fm-dirigeant').value || '').trim() : '';
+  if (paye === 'cb_perso' && !dirigeant) return alert('Indiquez le dirigeant à rembourser.');
+  const now = Date.now();
+  const base = id ? F.depenses.find((x) => x.id === id) : null;
+  const rec = Object.assign({}, base || { id: uid(), created_at: now, created_by: myName(), source: window._formSource || 'manuel' }, {
+    date, categorie_id: catId, ht, tva, ttc, regime: regimeId, agence,
+    fournisseur: $('fm-fournisseur').value.trim(), libelle: $('fm-libelle').value.trim(),
+    paye_par: paye, dirigeant,
+    rembourse: paye === 'cb_perso' ? $('fm-rembourse').checked : false,
+    date_rembourse: paye === 'cb_perso' && $('fm-rembourse').checked ? ((base && base.date_rembourse) || today()) : '',
+    campagne_id: $('fm-camp').value, client: $('fm-client').value.trim(), createurs: $('fm-createurs').value.trim(),
+    note: $('fm-note').value.trim(), updated_at: now, deleted: false,
+  });
+  if (base) Object.assign(base, rec); else F.depenses.push(rec);
+  save(); closeModal(); refresh();
+}
+function delDepense(id) {
+  if (!confirm('Supprimer ce frais ?')) return;
+  const d = F.depenses.find((x) => x.id === id); if (!d) return;
+  d.deleted = true; d.updated_at = Date.now();
+  save(); closeModal(); refresh();
+}
+
+// ─── Page : Dépenses ───────────────────────────────────────────────
+const FLT = { periode: 'mois', from: '', to: '', cat: '', paye: '', camp: '', q: '' };
+function periodRange(p, from, to) {
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth();
+  const iso = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  if (p === 'mois') return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))];
+  if (p === 'mois_prec') return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))];
+  if (p === 'trimestre') { const q = Math.floor(m / 3) * 3; return [iso(new Date(y, q, 1)), iso(new Date(y, q + 3, 0))]; }
+  if (p === 'annee') return [y + '-01-01', y + '-12-31'];
+  if (p === 'libre') return [from || '0000-01-01', to || '9999-12-31'];
+  return ['0000-01-01', '9999-12-31'];
+}
+const PERIODES = [['mois', 'Mois en cours'], ['mois_prec', 'Mois précédent'], ['trimestre', 'Trimestre en cours'], ['annee', 'Année en cours'], ['tout', 'Tout'], ['libre', 'Période libre']];
+function filtered() {
+  const [a, b] = periodRange(FLT.periode, FLT.from, FLT.to);
+  const q = FLT.q.trim().toLowerCase();
+  return deps().filter((d) => d.date >= a && d.date <= b)
+    .filter((d) => !FLT.cat || (FLT.cat === '_pot' ? d.categorie_id === 'cat_pot' : FLT.cat === '_horspot' ? d.categorie_id !== 'cat_pot' : d.categorie_id === FLT.cat))
+    .filter((d) => !FLT.paye || d.paye_par === FLT.paye)
+    .filter((d) => !FLT.camp || d.campagne_id === FLT.camp)
+    .filter((d) => !q || [d.fournisseur, d.libelle, d.note, d.client, d.createurs, d.agence, cat(d.categorie_id).nom, (camp(d.campagne_id) || {}).nom].join(' ').toLowerCase().includes(q))
+    .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.created_at || 0) - (x.created_at || 0));
+}
+RENDER.depenses = function () {
+  const list = filtered();
+  const tot = list.reduce((s, d) => ({ ttc: s.ttc + d.ttc, tva: s.tva + d.tva, ht: s.ht + d.ht }), { ttc: 0, tva: 0, ht: 0 });
+  const byM = {}; list.forEach((d) => { const k = (d.date || '').slice(0, 7); (byM[k] = byM[k] || []).push(d); });
+  $('page-depenses').innerHTML = `<div class="section-header"><h2 style="margin:0">Dépenses</h2><button class="btn btn-primary" onclick="openForm()">+ Ajouter</button></div>
+  <div class="filters">
+    <select onchange="FLT.periode=this.value;RENDER.depenses()">${PERIODES.map(([v, l]) => `<option value="${v}"${FLT.periode === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    ${FLT.periode === 'libre' ? `<input type="date" value="${FLT.from}" onchange="FLT.from=this.value;RENDER.depenses()"><input type="date" value="${FLT.to}" onchange="FLT.to=this.value;RENDER.depenses()">` : ''}
+    <select onchange="FLT.cat=this.value;RENDER.depenses()"><option value="">Toutes catégories</option><option value="_horspot"${FLT.cat === '_horspot' ? ' selected' : ''}>Hors pot de rétro</option><option value="_pot"${FLT.cat === '_pot' ? ' selected' : ''}>Pot de rétro uniquement</option>${catOptions(FLT.cat)}</select>
+    <select onchange="FLT.paye=this.value;RENDER.depenses()"><option value="">Tous paiements</option>${PAYE_PAR.map((p) => `<option value="${p.id}"${FLT.paye === p.id ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
+    <select onchange="FLT.camp=this.value;RENDER.depenses()" style="max-width:220px">${campOptions(FLT.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
+    <input type="search" placeholder="Rechercher..." value="${esc(FLT.q)}" oninput="FLT.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(RENDER.depenses,300)">
+  </div>
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+    <div class="metric"><div class="metric-label">Frais</div><div class="metric-value" style="font-size:20px">${list.length}</div></div>
+    <div class="metric"><div class="metric-label">Total TTC</div><div class="metric-value" style="font-size:20px">${fmt(tot.ttc)}</div></div>
+    <div class="metric"><div class="metric-label">dont TVA</div><div class="metric-value" style="font-size:20px">${fmt(tot.tva)}</div></div>
+    <div class="metric"><div class="metric-label">Total HT</div><div class="metric-value" style="font-size:20px">${fmt(tot.ht)}</div></div>
+  </div>
+  ${list.length === 0 ? '<div class="card"><div class="empty">Aucun frais sur cette sélection</div></div>' : Object.keys(byM).sort().reverse().map((k) => `<div class="sl" style="display:flex;justify-content:space-between"><span>${moisLabel(k)}</span><span>${fmt(byM[k].reduce((s, d) => s + d.ttc, 0))} TTC</span></div><div class="card" style="padding:0">${byM[k].map(itemHTML).join('')}</div>`).join('')}`;
+};
+
+// ─── Page : Pot de rétrocession ────────────────────────────────────
+RENDER.pot = function () {
+  const m = potParAgence();
+  const rows = Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map((ag) => ({ ag, ...m[ag], restant: m[ag].provisionne - m[ag].utilise }));
+  const T = rows.reduce((s, r) => ({ p: s.p + r.provisionne, u: s.u + r.utilise }), { p: 0, u: 0 });
+  const potDeps = deps().filter((d) => d.categorie_id === 'cat_pot').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const pct = T.p > 0 ? Math.min(100, Math.round(T.u / T.p * 100)) : 0;
+  $('page-pot').innerHTML = `<div class="section-header"><h2 style="margin:0">Pot de rétrocession</h2><button class="btn btn-primary" onclick="openForm();setTimeout(()=>{$('fm-cat').value='cat_pot';onCatChange();},0)">+ Dépense sur le pot</button></div>
+  <div class="alert alert-info" style="font-size:12px">Provisionné = rétro contractuelle de chaque campagne (outil Campagnes, lecture seule). Utilisé = dépenses saisies ici sur le pot (HT). Ces dépenses ne réduisent pas les marges.</div>
+  <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+    <div class="metric"><div class="metric-label">Provisionné</div><div class="metric-value warn">${fmt0(T.p)}</div></div>
+    <div class="metric"><div class="metric-label">Utilisé</div><div class="metric-value neg">${fmt0(T.u)}</div></div>
+    <div class="metric"><div class="metric-label">Reste dû au total</div><div class="metric-value ${T.p - T.u >= 0 ? 'pos' : 'neg'}">${fmt0(T.p - T.u)}</div></div>
+  </div>
+  <div class="progress-bar" style="height:8px;margin:-8px 0 22px"><div class="progress-fill" style="width:${pct}%;background:${pct > 90 ? 'var(--danger-bd)' : 'var(--warning-bd)'}"></div></div>
+  <div class="sl">Par agence</div>
+  <div class="card" style="padding:0">${rows.length ? `<div class="table-wrap"><table><thead><tr><th style="width:34%">Agence</th><th style="text-align:right">Provisionné</th><th style="text-align:right">Utilisé</th><th style="text-align:right">Restant</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="font-weight:600;white-space:normal">${esc(r.ag)}</td><td style="text-align:right;color:var(--warning)">${fmt0(r.provisionne)}</td><td style="text-align:right;color:var(--danger)">${fmt0(r.utilise)}</td><td style="text-align:right;font-weight:700;color:${r.restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${fmt0(r.restant)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune campagne avec rétrocession</div>'}</div>
+  <div class="sl" style="margin-top:22px">Dépenses sur le pot</div>
+  <div class="card" style="padding:0">${potDeps.length ? potDeps.map(itemHTML).join('') : '<div class="empty">Aucune dépense sur le pot</div>'}</div>`;
+};
+
+// ─── Page : Remboursements ─────────────────────────────────────────
+RENDER.rembours = function () {
+  const perso = deps().filter((d) => d.paye_par === 'cb_perso');
+  const dus = perso.filter((d) => !d.rembourse);
+  const byDir = {}; dus.forEach((d) => { (byDir[d.dirigeant || '?'] = byDir[d.dirigeant || '?'] || []).push(d); });
+  const faits = perso.filter((d) => d.rembourse).sort((a, b) => (b.date_rembourse || '').localeCompare(a.date_rembourse || '')).slice(0, 30);
+  $('page-rembours').innerHTML = `<h2>Remboursements (CB perso)</h2>
+  ${Object.keys(byDir).length === 0 ? '<div class="card"><div class="empty">Rien à rembourser</div></div>' : Object.keys(byDir).sort().map((dir) => {
+    const l = byDir[dir].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const t = l.reduce((s, d) => s + d.ttc, 0);
+    return `<div class="card"><div class="section-header" style="margin-bottom:8px"><h3 style="margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text)">${esc(dir)} — ${fmt(t)}</h3><button class="btn btn-sm btn-success" data-dir="${esc(dir)}" onclick="rembourserTout(this.dataset.dir)">Tout marquer remboursé</button></div>
+    <div style="margin:0 -24px">${l.map((d) => `<div class="list-item"><div class="li-main" onclick="openForm('${d.id}')"><div class="li-title">${esc(d.fournisseur || d.libelle || cat(d.categorie_id).nom)}</div><div class="li-sub">${fmtD(d.date)} · ${esc(cat(d.categorie_id).nom)}</div></div><div class="li-amt">${fmt(d.ttc)}</div><button class="btn btn-sm" onclick="rembourser('${d.id}')">Remboursé</button></div>`).join('')}</div></div>`;
+  }).join('')}
+  ${faits.length ? `<div class="sl" style="margin-top:20px">Derniers remboursements</div><div class="card" style="padding:0">${faits.map((d) => `<div class="list-item" onclick="openForm('${d.id}')"><div class="li-main"><div class="li-title">${esc(d.fournisseur || d.libelle || cat(d.categorie_id).nom)}</div><div class="li-sub">${esc(d.dirigeant)} · dépense du ${fmtD(d.date)} · remboursé le ${fmtD(d.date_rembourse)}</div></div><div class="li-amt">${fmt(d.ttc)}</div></div>`).join('')}</div>` : ''}`;
+};
+function rembourser(id) {
+  const d = F.depenses.find((x) => x.id === id); if (!d) return;
+  d.rembourse = true; d.date_rembourse = today(); d.updated_at = Date.now(); save(); refresh();
+}
+function rembourserTout(dir) {
+  const l = deps().filter((d) => d.paye_par === 'cb_perso' && !d.rembourse && (d.dirigeant || '?') === dir);
+  if (!confirm(`Marquer ${l.length} frais (${fmt(l.reduce((s, d) => s + d.ttc, 0))}) comme remboursés à ${dir} aujourd’hui ?`)) return;
+  const now = Date.now(); l.forEach((d) => { d.rembourse = true; d.date_rembourse = today(); d.updated_at = now; });
+  save(); refresh();
+}
+
+// ─── Page : Synthèse (marge globale) ───────────────────────────────
+let synthYear = new Date().getFullYear();
+RENDER.synthese = function () {
+  const y = String(synthYear);
+  const camps = (C.campagnes || []).filter((c) => c.statut !== 'annule' && (campMois(c) || '').startsWith(y));
+  const margeCamp = camps.reduce((s, c) => s + campMarge(c), 0);
+  const caCamp = camps.reduce((s, c) => s + campCA(c), 0);
+  const fr = deps().filter((d) => (d.date || '').startsWith(y));
+  const horsPot = fr.filter((d) => d.categorie_id !== 'cat_pot');
+  const totHT = horsPot.reduce((s, d) => s + d.ht, 0);
+  const mg = margeCamp - totHT;
+  const byCat = {}; horsPot.forEach((d) => { byCat[d.categorie_id] = (byCat[d.categorie_id] || 0) + d.ht; });
+  const years = [...new Set([new Date().getFullYear(), ...deps().map((d) => +(d.date || '').slice(0, 4)).filter(Boolean), ...(C.campagnes || []).map((c) => +(campMois(c) || '').slice(0, 4)).filter(Boolean)])].sort();
+  $('page-synthese').innerHTML = `${mobileNav()}<div class="section-header"><h2 style="margin:0">Synthèse</h2><select onchange="synthYear=+this.value;RENDER.synthese()" style="font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text)">${years.map((x) => `<option${x === synthYear ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+  <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+    <div class="metric"><div class="metric-label">Marge des campagnes</div><div class="metric-value">${fmt0(margeCamp)}</div><div class="metric-sub">CA ${fmt0(caCamp)} − créateurs − rétro (${camps.length} campagnes)</div></div>
+    <div class="metric"><div class="metric-label">Frais HT (hors pot)</div><div class="metric-value neg">${fmt0(totHT)}</div><div class="metric-sub">${horsPot.length} frais</div></div>
+    <div class="metric" style="border:2px solid var(--border2)"><div class="metric-label">Marge globale</div><div class="metric-value ${mg >= 0 ? 'pos' : 'neg'}">${fmt0(mg)}</div><div class="metric-sub">${caCamp ? Math.round(mg / caCamp * 100) + ' % du CA' : ''}</div></div>
+  </div>
+  <div class="hint" style="margin:-10px 0 18px">Campagnes rattachées à l’année par leur mois de facturation (comme dans l’outil Campagnes), campagnes annulées exclues. Les dépenses sur le pot ne sont pas déduites : la rétro l’est déjà.</div>
+  <div class="sl">Frais par catégorie (HT, hors pot)</div>
+  <div class="card" style="padding:0">${GROUPES.filter((g) => g.id !== 'pot').map((g) => {
+    const cs = F.categories.filter((c) => c.groupe === g.id && byCat[c.id]);
+    if (!cs.length) return '';
+    const st = cs.reduce((s, c) => s + byCat[c.id], 0);
+    return `<div class="sum-row" style="background:var(--bg2)"><strong>${g.l}</strong><strong>${fmt(st)}</strong></div>` + cs.sort((a, b) => byCat[b.id] - byCat[a.id]).map((c) => `<div class="sum-row"><span>${esc(c.nom)}</span><span>${fmt(byCat[c.id])}</span></div>`).join('');
+  }).join('') || '<div class="empty">Aucun frais cette année</div>'}</div>`;
+};
+
+// ─── Page : Exports ────────────────────────────────────────────────
+const EXP = { periode: 'mois_prec', from: '', to: '' };
+RENDER.export = function () {
+  const [a, b] = periodRange(EXP.periode, EXP.from, EXP.to);
+  const n = deps().filter((d) => d.date >= a && d.date <= b).length;
+  $('page-export').innerHTML = `${mobileNav()}<h2>Exports pour l’expert-comptable</h2>
+  <div class="card">
+    <div class="form-row"><div class="field"><label>Période</label><select onchange="EXP.periode=this.value;RENDER.export()">${PERIODES.map(([v, l]) => `<option value="${v}"${EXP.periode === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div class="field"></div></div>
+    ${EXP.periode === 'libre' ? `<div class="form-row"><div class="field"><label>Du</label><input type="date" value="${EXP.from}" onchange="EXP.from=this.value;RENDER.export()"></div><div class="field"><label>Au</label><input type="date" value="${EXP.to}" onchange="EXP.to=this.value;RENDER.export()"></div></div>` : ''}
+    <div style="font-size:13px;color:var(--text2);margin-bottom:14px">${n} frais du ${fmtD(a === '0000-01-01' ? '' : a)} au ${fmtD(b === '9999-12-31' ? '' : b)}</div>
+    <button class="btn btn-primary" onclick="exportExcel()"${n ? '' : ' disabled'}>⬇ Excel de pointage</button>
+  </div>
+  <div class="card"><div class="sl">Contenu du fichier</div><div style="font-size:13px;color:var(--text2);line-height:1.7">
+  <strong>Pointage</strong> : une ligne par frais (date, fournisseur, libellé, catégorie, HT, TVA, TTC, régime TVA, payé par, dirigeant, remboursé, pot, agence, campagne, client, créateurs, note).<br>
+  <strong>Par catégorie</strong> : totaux HT / TVA / TTC.<br>
+  <strong>Notes de frais</strong> : frais payés en CB perso, par dirigeant, avec statut de remboursement.<br>
+  <strong>Pot rétro</strong> : dépenses sur le pot avec régime de TVA.</div>
+  <div class="hint" style="margin-top:10px">Fichier d’import direct Fulll : à ajouter dès que votre expert-comptable aura transmis son modèle et ses numéros de comptes.</div></div>`;
+};
+function exportExcel() {
+  if (typeof XLSX === 'undefined') return alert('Librairie Excel non chargée (connexion internet ?).');
+  const [a, b] = periodRange(EXP.periode, EXP.from, EXP.to);
+  const l = deps().filter((d) => d.date >= a && d.date <= b).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+  const grp = (c) => (GROUPES.find((g) => g.id === c.groupe) || {}).l || '';
+  const payeL = (p) => (PAYE_PAR.find((x) => x.id === p) || {}).l || '';
+  const rows = l.map((d) => { const c = cat(d.categorie_id); const cp = camp(d.campagne_id) || {};
+    return [d.date, d.fournisseur || '', d.libelle || '', c.nom, grp(c), d.ht, d.tva, d.ttc, d.categorie_id === 'cat_pot' ? (regime(d.regime) || {}).l || '' : '', payeL(d.paye_par), d.dirigeant || '', d.paye_par === 'cb_perso' ? (d.rembourse ? 'Oui ' + fmtD(d.date_rembourse) : 'Non') : '', d.categorie_id === 'cat_pot' ? 'Oui' : 'Non', d.agence || '', cp.nom || '', d.client || '', d.createurs || '', d.note || '']; });
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([['Date', 'Fournisseur', 'Libellé', 'Catégorie', 'Groupe', 'HT', 'TVA', 'TTC', 'Régime TVA (pot)', 'Payé par', 'Dirigeant', 'Remboursé', 'Pot rétro', 'Agence (pot)', 'Campagne', 'Client', 'Créateurs', 'Note'], ...rows]);
+  ws1['!cols'] = [10, 22, 28, 26, 14, 10, 10, 10, 24, 10, 12, 14, 8, 18, 24, 18, 22, 30].map((w) => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Pointage');
+  const byC = {}; l.forEach((d) => { const k = d.categorie_id; byC[k] = byC[k] || { ht: 0, tva: 0, ttc: 0, n: 0 }; byC[k].ht += d.ht; byC[k].tva += d.tva; byC[k].ttc += d.ttc; byC[k].n++; });
+  const sc = Object.keys(byC).map((k) => { const c = cat(k); return [grp(c), c.nom, byC[k].n, r2(byC[k].ht), r2(byC[k].tva), r2(byC[k].ttc)]; }).sort((x, y) => x[0].localeCompare(y[0]) || x[1].localeCompare(y[1]));
+  const tt = sc.reduce((s, r) => [s[0] + r[2], s[1] + r[3], s[2] + r[4], s[3] + r[5]], [0, 0, 0, 0]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Groupe', 'Catégorie', 'Nb', 'HT', 'TVA', 'TTC'], ...sc, [], ['Total', '', tt[0], r2(tt[1]), r2(tt[2]), r2(tt[3])]]), 'Par catégorie');
+  const nf = l.filter((d) => d.paye_par === 'cb_perso').map((d) => [d.dirigeant || '', d.date, d.fournisseur || '', d.libelle || '', cat(d.categorie_id).nom, d.ht, d.tva, d.ttc, d.rembourse ? 'Oui' : 'Non', d.date_rembourse || '']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Dirigeant', 'Date', 'Fournisseur', 'Libellé', 'Catégorie', 'HT', 'TVA', 'TTC', 'Remboursé', 'Date remboursement'], ...nf]), 'Notes de frais');
+  const pt = l.filter((d) => d.categorie_id === 'cat_pot').map((d) => [d.date, d.agence || '', d.fournisseur || '', d.libelle || '', (regime(d.regime) || {}).l || '', d.ht, d.tva, d.ttc, (camp(d.campagne_id) || {}).nom || '']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date', 'Agence', 'Fournisseur', 'Libellé', 'Régime TVA', 'HT', 'TVA', 'TTC', 'Campagne'], ...pt]), 'Pot rétro');
+  XLSX.writeFile(wb, `frais_ONECO_${a === '0000-01-01' ? 'debut' : a}_${b === '9999-12-31' ? today() : b}.xlsx`);
+}
+
+// ─── Page : Paramètres ─────────────────────────────────────────────
+RENDER.params = function () {
+  const mig = migrationCandidates();
+  $('page-params').innerHTML = `${mobileNav()}<h2>Paramètres</h2>
+  <div class="sl">Catégories</div>
+  <div class="card" style="padding:0">${GROUPES.map((g) => {
+    const cs = F.categories.filter((c) => c.groupe === g.id).sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99) || a.nom.localeCompare(b.nom, 'fr'));
+    return `<div class="sum-row" style="background:var(--bg2)"><strong>${g.l}</strong>${g.id !== 'pot' ? `<button class="btn btn-sm" onclick="addCat('${g.id}')">+ Catégorie</button>` : ''}</div>` + cs.map((c) => `<div class="cat-row ${c.actif === false ? 'off' : ''}"><span class="nm">${esc(c.nom)}</span>${c.id !== 'cat_pot' ? `<button class="btn btn-sm" onclick="renameCat('${c.id}')">Renommer</button><button class="btn btn-sm" onclick="toggleCat('${c.id}')">${c.actif === false ? 'Réactiver' : 'Masquer'}</button>` : ''}</div>`).join('');
+  }).join('')}</div>
+  <div class="hint" style="margin:-8px 0 20px">Une catégorie masquée n’est plus proposée, mais les frais déjà classés dedans la conservent.</div>
+  <div class="sl">Dirigeants (remboursements CB perso)</div>
+  <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${F.params.dirigeants.map((x, i) => `<span class="tag" style="font-size:13px;padding:4px 10px">${esc(x)} <a href="#" onclick="delDir(${i});return false" style="color:var(--danger);text-decoration:none;margin-left:4px">✕</a></span>`).join('') || '<span style="color:var(--text3);font-size:13px">Aucun</span>'}</div>
+  <div style="display:flex;gap:8px"><input id="new-dir" placeholder="Prénom" style="font-size:13px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);flex:1"><button class="btn" onclick="addDir()">Ajouter</button></div></div>
+  <div class="sl">Reprise des frais de l’outil Campagnes</div>
+  <div class="card">${mig.total ? `<div style="font-size:13px;margin-bottom:10px">${mig.frais.length} frais et ${mig.retro.length} dépense${mig.retro.length > 1 ? 's' : ''} sur le pot à reprendre (lecture seule dans l’outil Campagnes, rien n’y est modifié).</div><button class="btn btn-primary" onclick="migrer()">Reprendre ces ${mig.total} lignes</button>` : `<div style="font-size:13px;color:var(--text2)">${(C.frais || []).length + (C.retrocessions_paiements || []).length ? 'Toutes les lignes de l’outil Campagnes ont déjà été reprises.' : 'Aucune ligne à reprendre.'}</div>`}</div>
+  <div class="sl">Cet appareil</div>
+  <div class="card" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="syncNow()">Forcer la synchronisation</button><button class="btn" onclick="if(confirm('Oublier le mot de passe sur cet appareil ?')){localStorage.removeItem('${KEY_PWD}');location.reload();}">Oublier le mot de passe</button></div>`;
+};
+function addCat(g) { const n = (prompt('Nom de la nouvelle catégorie :') || '').trim(); if (!n) return; F.categories.push({ id: 'cat_' + uid(), nom: n, groupe: g, actif: true, ordre: 99, updated_at: Date.now() }); save(); refresh(); }
+function renameCat(id) { const c = F.categories.find((x) => x.id === id); const n = (prompt('Nouveau nom :', c.nom) || '').trim(); if (!n || n === c.nom) return; c.nom = n; c.updated_at = Date.now(); save(); refresh(); }
+function toggleCat(id) { const c = F.categories.find((x) => x.id === id); c.actif = c.actif === false; c.updated_at = Date.now(); save(); refresh(); }
+function addDir() { const n = ($('new-dir').value || '').trim(); if (!n) return; F.params = Object.assign({}, F.params, { dirigeants: [...F.params.dirigeants, n], updated_at: Date.now() }); save(); refresh(); }
+function delDir(i) { const l = [...F.params.dirigeants]; l.splice(i, 1); F.params = Object.assign({}, F.params, { dirigeants: l, updated_at: Date.now() }); save(); refresh(); }
+async function syncNow() { setSync('saving', 'Synchronisation...'); await Promise.all([pullCampagnes(), pullFrais()]); refresh(); }
+
+// ─── Reprise des frais de l'outil Campagnes ────────────────────────
+function migrationCandidates() {
+  const done = new Set(F.depenses.map((d) => d.source_id).filter(Boolean));
+  const frais = (C.frais || []).filter((f) => !done.has('f:' + f.id));
+  const retro = (C.retrocessions_paiements || []).filter((p) => !done.has('r:' + p.id));
+  return { frais, retro, total: frais.length + retro.length };
+}
+function guessCat(f) {
+  const t = (f.libelle || '').toLowerCase();
+  if (/s[ée]minaire/.test(t)) return 'cat_seminaires';
+  if (/h[oô]tel|airbnb|h[ée]bergement/.test(t)) return 'cat_hotels';
+  if (/resto|restaurant|d[ée]jeuner|d[îi]ner/.test(t)) return 'cat_restaurants';
+  if (/cadeau/.test(t)) return 'cat_cadeaux';
+  if (f.type === 'deplacement') return 'cat_transports';
+  if (f.type === 'produit') return 'cat_fournitures';
+  return 'cat_divers';
+}
+function migrer() {
+  const m = migrationCandidates(); if (!m.total) return;
+  const now = Date.now();
+  const nouv = [];
+  m.frais.forEach((f) => {
+    const ht = r2(f.montant_ht), tva = r2(ht * (f.tva_frais || 0) / 100);
+    const cp = (C.campagnes || []).find((c) => c.id === f.campagne_id);
+    nouv.push({ id: uid(), source: 'migration', source_id: 'f:' + f.id, created_at: now, created_by: myName(), date: f.date || today(), categorie_id: guessCat(f), ht, tva, ttc: r2(ht + tva), regime: null, agence: '', fournisseur: '', libelle: f.libelle || '', paye_par: 'cb_pro', dirigeant: '', rembourse: false, date_rembourse: '', campagne_id: f.campagne_id || '', client: (cp && cp.agence) || '', createurs: '', note: 'Repris de l’outil Campagnes' + (f.paye ? ' (payé)' : ' (marqué en attente)') + ' — moyen de paiement à vérifier', updated_at: now, deleted: false });
+  });
+  m.retro.forEach((p) => {
+    const ht = r2(p.montant_ht), tva = r2(ht * 0.2);
+    nouv.push({ id: uid(), source: 'migration', source_id: 'r:' + p.id, created_at: now, created_by: myName(), date: p.date || today(), categorie_id: 'cat_pot', ht, tva, ttc: r2(ht + tva), regime: 'fr20', agence: p.agence || '--', fournisseur: '', libelle: p.description || '', paye_par: 'virement', dirigeant: '', rembourse: false, date_rembourse: '', campagne_id: '', client: p.agence || '', createurs: '', note: 'Repris de l’outil Campagnes — régime TVA et moyen de paiement à vérifier', updated_at: now, deleted: false });
+  });
+  const tot = nouv.reduce((s, d) => s + d.ht, 0);
+  if (!confirm(`Reprendre ${nouv.length} lignes (${fmt(tot)} HT) dans l’outil Frais ?\nL’outil Campagnes n’est pas modifié.`)) return;
+  F.depenses.push(...nouv); save(); refresh();
+  alert('Reprise effectuée. Les lignes reprises portent la note « Repris de l’outil Campagnes » : vérifiez leur catégorie et leur moyen de paiement.');
+}
+
+// ─── Page « Plus » (mobile) ────────────────────────────────────────
+// (gérée par les puces en tête des pages Synthèse / Exports / Paramètres)
+
+// ─── Démarrage ─────────────────────────────────────────────────────
+async function init() {
+  loadLocal();
+  if (ESSAI) {
+    const b = document.createElement('div');
+    b.style.cssText = 'background:#e09000;color:#fff;font-size:12px;font-weight:600;padding:8px 14px;text-align:center;position:sticky;top:0;z-index:70';
+    b.innerHTML = 'MODE ESSAI — les frais saisis restent sur cet appareil et ne sont envoyés nulle part. <a href="#" style="color:#fff" onclick="if(confirm(\'Effacer toutes les saisies d’essai de cet appareil ?\')){localStorage.removeItem(\'oneco_frais_essai\');location.reload();}return false">Tout effacer</a>';
+    document.body.prepend(b);
+  }
+  if (!F.params.dirigeants.length && myName()) { /* proposé dans le formulaire, ajout manuel dans Paramètres */ }
+  showPage('saisie');
+  setSync('saving', 'Connexion...');
+  await pullCampagnes();
+  await pullFrais();
+  refresh();
+  setInterval(async () => {
+    if (document.hidden) return;
+    await pullCampagnes();
+    const changed = await pullFrais();
+    if (changed && !$('modal-container').innerHTML) refresh();
+  }, 30000);
+  document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await pullCampagnes(); await pullFrais(); if (!$('modal-container').innerHTML) refresh(); } });
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__TEST__) window.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
