@@ -659,8 +659,8 @@ function openForm(id, opts = {}) {
   </div></div>
   <hr class="divider"><div class="sl">Rattachement (facultatif, pour retrouver le frais)</div>
   <div class="form-row"><div class="field"><label>Campagne</label><select id="fm-camp" onchange="onCampChange()">${campOptions(v.campagne_id)}</select></div>
-  <div class="field"><label>Client</label><input id="fm-client" list="dl-agences" value="${esc(v.client || '')}" placeholder="Agence ou marque"></div></div>
-  <div class="form-row single"><div class="field"><label>Créateurs concernés</label><input id="fm-createurs" list="dl-createurs" value="${esc(v.createurs || '')}" placeholder="Noms séparés par des virgules"></div></div>
+  <div class="field"><label>Société</label><input id="fm-client" list="dl-agences" value="${esc(v.client || '')}" placeholder="Agence, marque ou société"></div></div>
+  <div class="form-row single"><div class="field"><label>Invités</label><input id="fm-createurs" list="dl-createurs" value="${esc(v.createurs || '')}" placeholder="Noms séparés par des virgules"></div></div>
   <datalist id="dl-agences">${agences().map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
   <datalist id="dl-createurs">${createursList.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
   <div class="form-row single"><div class="field"><label>Note</label><textarea id="fm-note">${esc(v.note || '')}</textarea></div></div>
@@ -816,7 +816,7 @@ function filtered() {
 }
 function lignesTable(list, showCat = true) {
   const payeL = (d) => { const p = (PAYE_PAR.find((x) => x.id === d.paye_par) || {}).l || ''; return d.paye_par === 'cb_perso' ? `${p} ${esc(d.dirigeant || '')}<div style="font-size:11px;color:${d.rembourse ? 'var(--success)' : 'var(--danger)'}">${d.rembourse ? 'remboursé ' + fmtD(d.date_rembourse) : 'à rembourser'}</div>` : p; };
-  return `<div class="table-wrap only-desktop"><table style="table-layout:auto"><thead><tr><th>Date de paiement</th><th>Entité</th><th>Libellé</th>${showCat ? '<th>Catégorie</th>' : ''}<th style="text-align:right">HT</th><th style="text-align:right">TVA</th><th style="text-align:right">TTC</th><th>Payé par</th><th>Campagne / client</th></tr></thead><tbody>
+  return `<div class="table-wrap only-desktop"><table style="table-layout:auto"><thead><tr><th>Date de paiement</th><th>Entité</th><th>Libellé</th>${showCat ? '<th>Catégorie</th>' : ''}<th style="text-align:right">HT</th><th style="text-align:right">TVA</th><th style="text-align:right">TTC</th><th>Payé par</th><th>Campagne / société</th></tr></thead><tbody>
   ${list.map((d) => `<tr style="cursor:pointer" onclick="openForm('${d.id}')"><td>${fmtD(d.date)}</td><td style="font-weight:600;white-space:normal">${esc(d.fournisseur || '—')}</td><td style="white-space:normal">${esc(d.libelle || '')}${d.note ? `<div style="font-size:11px;color:var(--text3)">${esc(d.note)}</div>` : ''}</td>${showCat ? `<td style="white-space:normal">${esc(cat(d.categorie_id).nom)}${d.categorie_id === 'cat_pot' ? `<div style="font-size:11px;color:var(--warning)">Pot ${esc(agLabel(d.agence))} · ${esc((regime(d.regime) || {}).l || '')}</div>` : ''}</td>` : ''}<td style="text-align:right">${fmt(d.ht)}</td><td style="text-align:right">${fmt(d.tva)}</td><td style="text-align:right;font-weight:600">${fmt(d.ttc)}</td><td style="white-space:normal">${payeL(d)}</td><td style="white-space:normal">${esc((camp(d.campagne_id) || {}).nom || '')}${d.client ? `<div style="font-size:11px;color:var(--text2)">${esc(d.client)}</div>` : ''}</td></tr>`).join('')}
   </tbody></table></div><div class="only-mobile">${list.map(itemHTML).join('')}</div>`;
 }
@@ -837,7 +837,7 @@ RENDER.depenses = function () {
     <select onchange="FLT.cat=this.value;RENDER.depenses()">${catFilterOptions(FLT.cat)}</select>
     <select onchange="FLT.camp=this.value;RENDER.depenses()" style="max-width:240px">${campOptions(FLT.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
     <select onchange="FLT.paye=this.value;RENDER.depenses()"><option value="">Tous paiements</option>${PAYE_PAR.map((p) => `<option value="${p.id}"${FLT.paye === p.id ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
-    <input type="search" placeholder="Rechercher (entité, libellé, client…)" value="${esc(FLT.q)}" oninput="FLT.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(RENDER.depenses,300)" style="min-width:220px">
+    <input type="search" placeholder="Rechercher (entité, libellé, société, invités…)" value="${esc(FLT.q)}" oninput="FLT.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(RENDER.depenses,300)" style="min-width:220px">
     ${FLT.cat || FLT.camp || FLT.paye || FLT.q ? `<button class="btn btn-sm" onclick="FLT.cat='';FLT.camp='';FLT.paye='';FLT.q='';RENDER.depenses()">Effacer les filtres</button>` : ''}
   </div>
   <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
@@ -965,7 +965,7 @@ RENDER.export = function () {
     <button class="btn btn-primary" onclick="exportExcel()"${n ? '' : ' disabled'}>⬇ Excel de pointage</button>
   </div>
   <div class="card"><div class="sl">Contenu du fichier</div><div style="font-size:13px;color:var(--text2);line-height:1.7">
-  <strong>Pointage</strong> : une ligne par frais (date, fournisseur, libellé, catégorie, HT, TVA, TTC, régime TVA, payé par, dirigeant, remboursé, pot, agence, campagne, client, créateurs, note).<br>
+  <strong>Pointage</strong> : une ligne par frais (date, fournisseur, libellé, catégorie, HT, TVA, TTC, régime TVA, payé par, dirigeant, remboursé, pot, agence, campagne, société, invités, note).<br>
   <strong>Par catégorie</strong> : totaux HT / TVA / TTC.<br>
   <strong>Notes de frais</strong> : frais payés en CB perso, par dirigeant, avec statut de remboursement.<br>
   <strong>Pot rétro</strong> : dépenses sur le pot avec régime de TVA.</div>
@@ -980,7 +980,7 @@ function exportExcel() {
   const rows = l.map((d) => { const c = cat(d.categorie_id); const cp = camp(d.campagne_id) || {};
     return [d.date, d.fournisseur || '', d.libelle || '', c.nom, grp(c), d.ht, d.tva, d.ttc, d.categorie_id === 'cat_pot' ? (regime(d.regime) || {}).l || '' : '', payeL(d.paye_par), d.dirigeant || '', d.paye_par === 'cb_perso' ? (d.rembourse ? 'Oui ' + fmtD(d.date_rembourse) : 'Non') : '', d.categorie_id === 'cat_pot' ? 'Oui' : 'Non', d.agence || '', cp.nom || '', d.client || '', d.createurs || '', d.note || '']; });
   const wb = XLSX.utils.book_new();
-  const ws1 = XLSX.utils.aoa_to_sheet([['Date', 'Fournisseur', 'Libellé', 'Catégorie', 'Groupe', 'HT', 'TVA', 'TTC', 'Régime TVA (pot)', 'Payé par', 'Dirigeant', 'Remboursé', 'Pot rétro', 'Agence (pot)', 'Campagne', 'Client', 'Créateurs', 'Note'], ...rows]);
+  const ws1 = XLSX.utils.aoa_to_sheet([['Date de paiement', 'Entité', 'Libellé', 'Catégorie', 'Groupe', 'HT', 'TVA', 'TTC', 'Régime TVA (pot)', 'Payé par', 'Dirigeant', 'Remboursé', 'Pot rétro', 'Agence (pot)', 'Campagne', 'Société', 'Invités', 'Note'], ...rows]);
   ws1['!cols'] = [10, 22, 28, 26, 14, 10, 10, 10, 24, 10, 12, 14, 8, 18, 24, 18, 22, 30].map((w) => ({ wch: w }));
   XLSX.utils.book_append_sheet(wb, ws1, 'Pointage');
   const byC = {}; l.forEach((d) => { const k = d.categorie_id; byC[k] = byC[k] || { ht: 0, tva: 0, ttc: 0, n: 0 }; byC[k].ht += d.ht; byC[k].tva += d.tva; byC[k].ttc += d.ttc; byC[k].n++; });
@@ -988,9 +988,9 @@ function exportExcel() {
   const tt = sc.reduce((s, r) => [s[0] + r[2], s[1] + r[3], s[2] + r[4], s[3] + r[5]], [0, 0, 0, 0]);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Groupe', 'Catégorie', 'Nb', 'HT', 'TVA', 'TTC'], ...sc, [], ['Total', '', tt[0], r2(tt[1]), r2(tt[2]), r2(tt[3])]]), 'Par catégorie');
   const nf = l.filter((d) => d.paye_par === 'cb_perso').map((d) => [d.dirigeant || '', d.date, d.fournisseur || '', d.libelle || '', cat(d.categorie_id).nom, d.ht, d.tva, d.ttc, d.rembourse ? 'Oui' : 'Non', d.date_rembourse || '']);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Dirigeant', 'Date', 'Fournisseur', 'Libellé', 'Catégorie', 'HT', 'TVA', 'TTC', 'Remboursé', 'Date remboursement'], ...nf]), 'Notes de frais');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Dirigeant', 'Date de paiement', 'Entité', 'Libellé', 'Catégorie', 'HT', 'TVA', 'TTC', 'Remboursé', 'Date remboursement'], ...nf]), 'Notes de frais');
   const pt = l.filter((d) => d.categorie_id === 'cat_pot').map((d) => [d.date, d.agence || '', d.fournisseur || '', d.libelle || '', (regime(d.regime) || {}).l || '', d.ht, d.tva, d.ttc, (camp(d.campagne_id) || {}).nom || '']);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date', 'Agence', 'Fournisseur', 'Libellé', 'Régime TVA', 'HT', 'TVA', 'TTC', 'Campagne'], ...pt]), 'Pot rétro');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date de paiement', 'Agence', 'Entité', 'Libellé', 'Régime TVA', 'HT', 'TVA', 'TTC', 'Campagne'], ...pt]), 'Pot rétro');
   XLSX.writeFile(wb, `frais_ONECO_${a === '0000-01-01' ? 'debut' : a}_${b === '9999-12-31' ? today() : b}.xlsx`);
 }
 
