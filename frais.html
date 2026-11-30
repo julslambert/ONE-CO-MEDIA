@@ -142,6 +142,7 @@ tr:last-child td{border-bottom:none}tr:hover td{background:var(--bg2)}
 <style>
 .fr-top{display:none}
 .fr-mobile-only{display:none!important}
+.only-mobile{display:none}
 .big-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
 .big-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:26px 12px;border-radius:var(--rl);border:1.5px solid var(--border2);background:var(--bg);cursor:pointer;font-family:var(--font);font-size:15px;font-weight:600;color:var(--text);box-shadow:var(--shadow)}
 .big-btn .ic{font-size:30px}
@@ -178,6 +179,8 @@ tr:last-child td{border-bottom:none}tr:hover td{background:var(--bg2)}
 .preview-img{max-width:100%;max-height:220px;border-radius:var(--r);border:1px solid var(--border);margin-bottom:12px;display:block}
 @media(max-width:760px){
   .fr-mobile-only{display:flex!important}
+  .only-desktop{display:none!important}
+  .only-mobile{display:block}
   .sidebar{display:none}
   .main-content{margin-left:0}
   .wrap{padding:16px 12px 90px}
@@ -415,9 +418,9 @@ function agences() {
 function potParAgence() {
   const lab = agenceLabels();
   const m = {};
-  const row = (ag) => { const l = ag ? (lab[normAg(ag)] || ag.trim()) : '--'; return (m[l] = m[l] || { provisionne: 0, utilise: 0 }); };
+  const row = (ag) => { const l = ag ? (lab[normAg(ag)] || ag.trim()) : '--'; return (m[l] = m[l] || { provisionne: 0, utilise: 0, utilise_ttc: 0 }); };
   (C.campagnes || []).forEach((c) => { row(c.agence).provisionne += campRetro(c); });
-  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { row(d.agence).utilise += d.ht || 0; });
+  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { const r = row(d.agence); r.utilise += d.ht || 0; r.utilise_ttc += d.ttc || 0; });
   return m;
 }
 
@@ -610,8 +613,8 @@ function campOptions(sel) {
   const list = [...(C.campagnes || [])].sort((a, b) => (campMois(b) || '').localeCompare(campMois(a) || ''));
   return `<option value="">— Aucune —</option>` + list.map((c) => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nom)} — ${esc(c.agence || '')}</option>`).join('');
 }
-function catOptions(sel) {
-  return GROUPES.map((g) => {
+function catOptions(sel, withNew) {
+  return (withNew ? `<option value="__new">＋ Créer une catégorie…</option>` : '') + GROUPES.map((g) => {
     const cs = F.categories.filter((c) => c.groupe === g.id && (c.actif !== false || c.id === sel)).sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99) || a.nom.localeCompare(b.nom, 'fr'));
     return cs.length ? `<optgroup label="${esc(g.l)}">${cs.map((c) => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.nom)}</option>`).join('')}</optgroup>` : '';
   }).join('');
@@ -625,8 +628,13 @@ function openForm(id, opts = {}) {
   $('modal-container').innerHTML = `<div class="modal-overlay" onclick="closeModalIfBg(event)"><div class="modal" onclick="event.stopPropagation()">
   <div class="modal-title"><span>${d ? 'Modifier le frais' : 'Nouveau frais'}</span><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
   ${opts.scanning ? `<img id="scan-preview" class="preview-img" style="display:none" alt=""><div id="scan-status" class="scan-status alert-info">Préparation de l’image...</div>` : ''}
-  <div class="form-row"><div class="field"><label>Catégorie *</label><select id="fm-cat" onchange="onCatChange()"><option value="">— Choisir —</option>${catOptions(v.categorie_id)}</select></div>
-  <div class="field"><label>Date *</label><input id="fm-date" type="date" value="${esc(v.date || '')}"></div></div>
+  <div class="form-row"><div class="field"><label>Catégorie *</label><select id="fm-cat" onchange="onCatChange()"><option value="">— Choisir —</option>${catOptions(v.categorie_id, true)}</select></div>
+  <div class="field"><label>Date de paiement *</label><input id="fm-date" type="date" value="${esc(v.date || '')}"></div></div>
+  <div id="fm-newcat" style="display:none;background:var(--bg2);border-radius:var(--r);padding:12px;margin-bottom:14px">
+    <div class="form-row" style="margin-bottom:8px"><div class="field"><label>Nom de la nouvelle catégorie</label><input id="nc-nom" placeholder="ex : Formation"></div>
+    <div class="field"><label>Groupe</label><select id="nc-grp">${GROUPES.filter((g) => g.id !== 'pot').map((g) => `<option value="${g.id}">${g.l}</option>`).join('')}</select></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn btn-sm" onclick="$('fm-cat').value='';onCatChange()">Annuler</button><button type="button" class="btn btn-sm btn-primary" onclick="createCatInline()">Créer la catégorie</button></div>
+  </div>
   <div id="fm-pot-block" style="display:none">
     <div class="alert alert-warning" style="font-size:12px">Dépense payée sur le pot de rétrocession : elle fait baisser le solde du pot de l’agence, sans toucher aux marges (la rétro est déjà déduite des campagnes).</div>
     <div class="form-row"><div class="field"><label>Agence (pot) *</label><select id="fm-agence"><option value="">— Choisir —</option>${agences().map((a) => `<option${normAg(a) === normAg(v.agence) ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
@@ -641,7 +649,7 @@ function openForm(id, opts = {}) {
     <div class="field"><label>dont TVA</label><input id="fm-tva" inputmode="decimal" value="${d && d.categorie_id !== 'cat_pot' && d.tva ? esc(d.tva) : ''}" oninput="recalc()" placeholder="0"></div>
     <div class="field"><label>HT (calculé)</label><input id="fm-ht" readonly style="opacity:.7"></div></div>
   </div>
-  <div class="form-row"><div class="field"><label>Fournisseur</label><input id="fm-fournisseur" value="${esc(v.fournisseur || '')}" placeholder="ex : Le Train Bleu, SNCF..."></div>
+  <div class="form-row"><div class="field"><label>Entité (fournisseur)</label><input id="fm-fournisseur" value="${esc(v.fournisseur || '')}" placeholder="ex : Le Train Bleu, SNCF..."></div>
   <div class="field"><label>Libellé</label><input id="fm-libelle" value="${esc(v.libelle || '')}" placeholder="ex : Déjeuner client Havas"></div></div>
   <div class="field" style="margin-bottom:14px"><label>Payé par</label>
     <div class="seg" id="fm-paye">${PAYE_PAR.map((p) => `<button type="button" data-v="${p.id}" class="${(v.paye_par || 'cb_pro') === p.id ? 'on' : ''}" onclick="setPaye('${p.id}')">${p.l}</button>`).join('')}</div></div>
@@ -666,10 +674,32 @@ function openForm(id, opts = {}) {
   onCatChange(); setPaye(window._paye); recalc();
 }
 function onCatChange() {
+  $('fm-newcat').style.display = $('fm-cat').value === '__new' ? '' : 'none';
+  if ($('fm-cat').value === '__new') setTimeout(() => $('nc-nom').focus(), 0);
   const pot = $('fm-cat').value === 'cat_pot';
   $('fm-pot-block').style.display = pot ? '' : 'none';
   $('fm-std-block').style.display = pot ? 'none' : '';
   recalc();
+}
+function createCat(nom, groupe) {
+  nom = (nom || '').trim(); if (!nom) { alert('Indiquez un nom de catégorie.'); return null; }
+  const ex = F.categories.find((c) => c.nom.toLowerCase() === nom.toLowerCase());
+  if (ex) { if (ex.actif === false) { ex.actif = true; ex.updated_at = Date.now(); save(); } return ex.id; }
+  const c = { id: 'cat_' + uid(), nom, groupe, actif: true, ordre: 99, updated_at: Date.now() };
+  F.categories.push(c); save(); return c.id;
+}
+function createCatInline() {
+  const id = createCat($('nc-nom').value, $('nc-grp').value); if (!id) return;
+  $('fm-cat').innerHTML = `<option value="">— Choisir —</option>${catOptions(id, true)}`;
+  $('fm-cat').value = id; onCatChange();
+}
+function openCatCreate() {
+  $('modal-container').innerHTML = `<div class="modal-overlay" onclick="closeModalIfBg(event)"><div class="modal" style="max-width:460px" onclick="event.stopPropagation()">
+  <div class="modal-title"><span>Créer une catégorie</span><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
+  <div class="form-row single"><div class="field"><label>Nom *</label><input id="nc-nom" placeholder="ex : Formation"></div></div>
+  <div class="form-row single"><div class="field"><label>Groupe</label><select id="nc-grp">${GROUPES.filter((g) => g.id !== 'pot').map((g) => `<option value="${g.id}">${g.l}</option>`).join('')}</select></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="if(createCat($('nc-nom').value,$('nc-grp').value)){closeModal();refresh();}">Créer</button></div></div></div>`;
+  setTimeout(() => $('nc-nom').focus(), 0);
 }
 function onCampChange() {
   const c = camp($('fm-camp').value);
@@ -704,7 +734,7 @@ function updatePotSolde() {
 }
 function saveDepense(id) {
   const catId = $('fm-cat').value;
-  if (!catId) return alert('Choisissez une catégorie.');
+  if (!catId || catId === '__new') return alert(catId === '__new' ? 'Créez d’abord la catégorie (bouton « Créer la catégorie »).' : 'Choisissez une catégorie.');
   const date = $('fm-date').value; if (!date) return alert('La date est requise.');
   const pot = catId === 'cat_pot';
   let ht, tva, ttc, regimeId = null, agence = '';
@@ -757,58 +787,89 @@ function periodRange(p, from, to) {
   if (p === 'trimestre') { const q = Math.floor(m / 3) * 3; return [iso(new Date(y, q, 1)), iso(new Date(y, q + 3, 0))]; }
   if (p === 'annee') return [y + '-01-01', y + '-12-31'];
   if (p === 'libre') return [from || '0000-01-01', to || '9999-12-31'];
+  if (p.startsWith('m:')) { const [yy, mm] = p.slice(2).split('-').map(Number); return [p.slice(2) + '-01', iso(new Date(yy, mm, 0))]; }
+  if (p.startsWith('y:')) return [p.slice(2) + '-01-01', p.slice(2) + '-12-31'];
   return ['0000-01-01', '9999-12-31'];
 }
 const PERIODES = [['mois', 'Mois en cours'], ['mois_prec', 'Mois précédent'], ['trimestre', 'Trimestre en cours'], ['annee', 'Année en cours'], ['tout', 'Tout'], ['libre', 'Période libre']];
+function periodeOptions(sel) {
+  const ms = [...new Set(deps().map((d) => (d.date || '').slice(0, 7)).filter((k) => k.length === 7))].sort().reverse();
+  const ys = [...new Set(ms.map((k) => k.slice(0, 4)))];
+  return `<optgroup label="Raccourcis">${PERIODES.map(([v, l]) => `<option value="${v}"${sel === v ? ' selected' : ''}>${l}</option>`).join('')}</optgroup>`
+    + (ms.length ? `<optgroup label="Mois">${ms.map((k) => `<option value="m:${k}"${sel === 'm:' + k ? ' selected' : ''}>${moisLabel(k)}</option>`).join('')}</optgroup>` : '')
+    + (ys.length ? `<optgroup label="Années">${ys.map((y) => `<option value="y:${y}"${sel === 'y:' + y ? ' selected' : ''}>Année ${y}</option>`).join('')}</optgroup>` : '');
+}
+function catFilterOptions(sel) {
+  return `<option value="">Toutes catégories</option><option value="_horspot"${sel === '_horspot' ? ' selected' : ''}>Tout sauf le pot de rétro</option><option value="_pot"${sel === '_pot' ? ' selected' : ''}>Pot de rétro uniquement</option>`
+    + `<optgroup label="Groupes">${GROUPES.filter((g) => g.id !== 'pot').map((g) => `<option value="g:${g.id}"${sel === 'g:' + g.id ? ' selected' : ''}>${g.l} (tout le groupe)</option>`).join('')}</optgroup>` + catOptions(sel);
+}
+const matchCat = (d, f) => !f || (f === '_pot' ? d.categorie_id === 'cat_pot' : f === '_horspot' ? d.categorie_id !== 'cat_pot' : f.startsWith('g:') ? (cat(d.categorie_id).groupe === f.slice(2) && d.categorie_id !== 'cat_pot') : d.categorie_id === f);
 function filtered() {
   const [a, b] = periodRange(FLT.periode, FLT.from, FLT.to);
   const q = FLT.q.trim().toLowerCase();
   return deps().filter((d) => d.date >= a && d.date <= b)
-    .filter((d) => !FLT.cat || (FLT.cat === '_pot' ? d.categorie_id === 'cat_pot' : FLT.cat === '_horspot' ? d.categorie_id !== 'cat_pot' : d.categorie_id === FLT.cat))
+    .filter((d) => matchCat(d, FLT.cat))
     .filter((d) => !FLT.paye || d.paye_par === FLT.paye)
     .filter((d) => !FLT.camp || d.campagne_id === FLT.camp)
     .filter((d) => !q || [d.fournisseur, d.libelle, d.note, d.client, d.createurs, d.agence, cat(d.categorie_id).nom, (camp(d.campagne_id) || {}).nom].join(' ').toLowerCase().includes(q))
     .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.created_at || 0) - (x.created_at || 0));
 }
+function lignesTable(list, showCat = true) {
+  const payeL = (d) => { const p = (PAYE_PAR.find((x) => x.id === d.paye_par) || {}).l || ''; return d.paye_par === 'cb_perso' ? `${p} ${esc(d.dirigeant || '')}<div style="font-size:11px;color:${d.rembourse ? 'var(--success)' : 'var(--danger)'}">${d.rembourse ? 'remboursé ' + fmtD(d.date_rembourse) : 'à rembourser'}</div>` : p; };
+  return `<div class="table-wrap only-desktop"><table style="table-layout:auto"><thead><tr><th>Date de paiement</th><th>Entité</th><th>Libellé</th>${showCat ? '<th>Catégorie</th>' : ''}<th style="text-align:right">HT</th><th style="text-align:right">TVA</th><th style="text-align:right">TTC</th><th>Payé par</th><th>Campagne / client</th></tr></thead><tbody>
+  ${list.map((d) => `<tr style="cursor:pointer" onclick="openForm('${d.id}')"><td>${fmtD(d.date)}</td><td style="font-weight:600;white-space:normal">${esc(d.fournisseur || '—')}</td><td style="white-space:normal">${esc(d.libelle || '')}${d.note ? `<div style="font-size:11px;color:var(--text3)">${esc(d.note)}</div>` : ''}</td>${showCat ? `<td style="white-space:normal">${esc(cat(d.categorie_id).nom)}${d.categorie_id === 'cat_pot' ? `<div style="font-size:11px;color:var(--warning)">Pot ${esc(agLabel(d.agence))} · ${esc((regime(d.regime) || {}).l || '')}</div>` : ''}</td>` : ''}<td style="text-align:right">${fmt(d.ht)}</td><td style="text-align:right">${fmt(d.tva)}</td><td style="text-align:right;font-weight:600">${fmt(d.ttc)}</td><td style="white-space:normal">${payeL(d)}</td><td style="white-space:normal">${esc((camp(d.campagne_id) || {}).nom || '')}${d.client ? `<div style="font-size:11px;color:var(--text2)">${esc(d.client)}</div>` : ''}</td></tr>`).join('')}
+  </tbody></table></div><div class="only-mobile">${list.map(itemHTML).join('')}</div>`;
+}
+function goDepenses(f) { Object.assign(FLT, { periode: 'tout', from: '', to: '', cat: '', paye: '', camp: '', q: '' }, f); showPage('depenses'); }
+function setCatFilter(id) { FLT.cat = FLT.cat === id ? '' : id; RENDER.depenses(); const el = $('lignes'); if (el && FLT.cat) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 RENDER.depenses = function () {
+  const catSaved = FLT.cat; FLT.cat = '';
+  const base = filtered(); // tout sauf filtre catégorie, pour le tableau par catégorie
+  FLT.cat = catSaved;
   const list = filtered();
   const tot = list.reduce((s, d) => ({ ttc: s.ttc + d.ttc, tva: s.tva + d.tva, ht: s.ht + d.ht }), { ttc: 0, tva: 0, ht: 0 });
-  const byM = {}; list.forEach((d) => { const k = (d.date || '').slice(0, 7); (byM[k] = byM[k] || []).push(d); });
-  $('page-depenses').innerHTML = `<div class="section-header"><h2 style="margin:0">Dépenses</h2><button class="btn btn-primary" onclick="openForm()">+ Ajouter</button></div>
+  const byC = {}; base.forEach((d) => { const k = d.categorie_id; byC[k] = byC[k] || { n: 0, ht: 0, ttc: 0 }; byC[k].n++; byC[k].ht += d.ht; byC[k].ttc += d.ttc; });
+  const catRows = GROUPES.map((g) => F.categories.filter((c) => c.groupe === g.id && byC[c.id]).sort((a, b) => byC[b.id].ht - byC[a.id].ht).map((c) => `<tr style="cursor:pointer${FLT.cat === c.id ? ';background:var(--info-bg)' : ''}" onclick="setCatFilter('${c.id}')"><td style="white-space:normal;font-weight:${FLT.cat === c.id ? 700 : 500}">${esc(c.nom)}${c.groupe === 'pot' ? ' <span style="font-size:11px;color:var(--text3)">(non déduit de la marge)</span>' : ''}</td><td style="color:var(--text2)">${esc(g.l)}</td><td style="text-align:right">${byC[c.id].n}</td><td style="text-align:right">${fmtHT(byC[c.id].ht)}</td><td style="text-align:right;font-weight:600">${fmtTTC(byC[c.id].ttc)}</td></tr>`).join('')).join('');
+  $('page-depenses').innerHTML = `<div class="section-header"><h2 style="margin:0">Dépenses</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openCatCreate()">＋ Créer une catégorie</button><button class="btn btn-primary" onclick="openForm()">+ Ajouter un frais</button></div></div>
   <div class="filters">
-    <select onchange="FLT.periode=this.value;RENDER.depenses()">${PERIODES.map(([v, l]) => `<option value="${v}"${FLT.periode === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <select onchange="FLT.periode=this.value;RENDER.depenses()" title="Période ou mois">${periodeOptions(FLT.periode)}</select>
     ${FLT.periode === 'libre' ? `<input type="date" value="${FLT.from}" onchange="FLT.from=this.value;RENDER.depenses()"><input type="date" value="${FLT.to}" onchange="FLT.to=this.value;RENDER.depenses()">` : ''}
-    <select onchange="FLT.cat=this.value;RENDER.depenses()"><option value="">Toutes catégories</option><option value="_horspot"${FLT.cat === '_horspot' ? ' selected' : ''}>Hors pot de rétro</option><option value="_pot"${FLT.cat === '_pot' ? ' selected' : ''}>Pot de rétro uniquement</option>${catOptions(FLT.cat)}</select>
+    <select onchange="FLT.cat=this.value;RENDER.depenses()">${catFilterOptions(FLT.cat)}</select>
+    <select onchange="FLT.camp=this.value;RENDER.depenses()" style="max-width:240px">${campOptions(FLT.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
     <select onchange="FLT.paye=this.value;RENDER.depenses()"><option value="">Tous paiements</option>${PAYE_PAR.map((p) => `<option value="${p.id}"${FLT.paye === p.id ? ' selected' : ''}>${p.l}</option>`).join('')}</select>
-    <select onchange="FLT.camp=this.value;RENDER.depenses()" style="max-width:220px">${campOptions(FLT.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
-    <input type="search" placeholder="Rechercher..." value="${esc(FLT.q)}" oninput="FLT.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(RENDER.depenses,300)">
+    <input type="search" placeholder="Rechercher (entité, libellé, client…)" value="${esc(FLT.q)}" oninput="FLT.q=this.value;clearTimeout(window._qt);window._qt=setTimeout(RENDER.depenses,300)" style="min-width:220px">
+    ${FLT.cat || FLT.camp || FLT.paye || FLT.q ? `<button class="btn btn-sm" onclick="FLT.cat='';FLT.camp='';FLT.paye='';FLT.q='';RENDER.depenses()">Effacer les filtres</button>` : ''}
   </div>
   <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
-    <div class="metric"><div class="metric-label">Frais</div><div class="metric-value" style="font-size:20px">${list.length}</div></div>
-    <div class="metric"><div class="metric-label">Total TTC</div><div class="metric-value" style="font-size:20px">${fmt(tot.ttc)}</div></div>
-    <div class="metric"><div class="metric-label">dont TVA</div><div class="metric-value" style="font-size:20px">${fmt(tot.tva)}</div></div>
-    <div class="metric"><div class="metric-label">Total HT</div><div class="metric-value" style="font-size:20px">${fmt(tot.ht)}</div></div>
+    <div class="metric"><div class="metric-label">Nombre de frais</div><div class="metric-value" style="font-size:20px">${list.length}</div></div>
+    <div class="metric"><div class="metric-label">Total HT</div><div class="metric-value" style="font-size:20px">${fmtHT(tot.ht)}</div></div>
+    <div class="metric"><div class="metric-label">TVA</div><div class="metric-value" style="font-size:20px">${fmt(tot.tva)}</div></div>
+    <div class="metric"><div class="metric-label">Total TTC</div><div class="metric-value" style="font-size:20px">${fmtTTC(tot.ttc)}</div></div>
   </div>
-  ${list.length === 0 ? '<div class="card"><div class="empty">Aucun frais sur cette sélection</div></div>' : Object.keys(byM).sort().reverse().map((k) => `<div class="sl" style="display:flex;justify-content:space-between"><span>${moisLabel(k)}</span><span>${fmtTTC(byM[k].reduce((s, d) => s + d.ttc, 0))} · ${fmtHT(byM[k].reduce((s, d) => s + d.ht, 0))}</span></div><div class="card" style="padding:0">${byM[k].map(itemHTML).join('')}</div>`).join('')}`;
+  ${base.length ? `<div class="sl">Par catégorie — cliquez pour afficher ses lignes</div><div class="card" style="padding:0"><div class="table-wrap"><table style="table-layout:auto"><thead><tr><th>Catégorie</th><th>Groupe</th><th style="text-align:right">Nb</th><th style="text-align:right">HT</th><th style="text-align:right">TTC</th></tr></thead><tbody>${catRows}</tbody></table></div></div>` : ''}
+  <div class="sl" id="lignes" style="display:flex;justify-content:space-between;margin-top:18px"><span>Lignes${FLT.cat ? ' — ' + esc(FLT.cat.startsWith('g:') ? (GROUPES.find((g) => g.id === FLT.cat.slice(2)) || {}).l : FLT.cat === '_pot' ? 'Pot de rétro' : FLT.cat === '_horspot' ? 'Tout sauf le pot' : cat(FLT.cat).nom) : ''} (${list.length})</span><span style="text-transform:none;letter-spacing:0">Cliquez sur une ligne pour voir tout le détail et modifier</span></div>
+  <div class="card" style="padding:0">${list.length ? lignesTable(list.sort((a, b) => (b.date || '').localeCompare(a.date || ''))) : '<div class="empty">Aucun frais sur cette sélection</div>'}</div>`;
 };
 
 // ─── Page : Pot de rétrocession ────────────────────────────────────
 RENDER.pot = function () {
   const m = potParAgence();
-  const rows = Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map((ag) => ({ ag, ...m[ag], restant: m[ag].provisionne - m[ag].utilise }));
-  const T = rows.reduce((s, r) => ({ p: s.p + r.provisionne, u: s.u + r.utilise }), { p: 0, u: 0 });
+  // TTC du provisionné : rétro × 1,2 (même convention que l'onglet Rétrocessions de l'outil Campagnes)
+  const rows = Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map((ag) => ({ ag, ...m[ag], provisionne_ttc: m[ag].provisionne * 1.2, restant: m[ag].provisionne - m[ag].utilise, restant_ttc: m[ag].provisionne * 1.2 - m[ag].utilise_ttc }));
+  const T = rows.reduce((s, r) => ({ p: s.p + r.provisionne, u: s.u + r.utilise, pt: s.pt + r.provisionne_ttc, ut: s.ut + r.utilise_ttc }), { p: 0, u: 0, pt: 0, ut: 0 });
+  const dbl = (ht, ttc) => `${fmt0HT(ht)}<div style="font-size:11px;color:var(--text2);font-weight:400">${fmt0(ttc)} TTC</div>`;
   const potDeps = deps().filter((d) => d.categorie_id === 'cat_pot').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const pct = T.p > 0 ? Math.min(100, Math.round(T.u / T.p * 100)) : 0;
   $('page-pot').innerHTML = `<div class="section-header"><h2 style="margin:0">Pot de rétrocession</h2><button class="btn btn-primary" onclick="openForm();setTimeout(()=>{$('fm-cat').value='cat_pot';onCatChange();},0)">+ Dépense sur le pot</button></div>
-  <div class="alert alert-info" style="font-size:12px">Provisionné = rétro contractuelle de chaque campagne (outil Campagnes, lecture seule). Utilisé = dépenses saisies ici sur le pot (HT). Ces dépenses ne réduisent pas les marges.</div>
+  <div class="alert alert-info" style="font-size:12px">Provisionné = rétro contractuelle de chaque campagne (outil Campagnes, lecture seule) ; TTC = HT × 1,2 comme dans l’outil Campagnes. Utilisé = dépenses saisies ici sur le pot (TTC réel selon le régime de TVA). Ces dépenses ne réduisent pas les marges.</div>
   <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
-    <div class="metric"><div class="metric-label">Provisionné HT</div><div class="metric-value warn">${fmt0HT(T.p)}</div></div>
-    <div class="metric"><div class="metric-label">Utilisé HT</div><div class="metric-value neg">${fmt0HT(T.u)}</div></div>
-    <div class="metric"><div class="metric-label">Reste dû au total HT</div><div class="metric-value ${T.p - T.u >= 0 ? 'pos' : 'neg'}">${fmt0HT(T.p - T.u)}</div></div>
+    <div class="metric"><div class="metric-label">Provisionné</div><div class="metric-value warn">${fmt0HT(T.p)}</div><div class="metric-sub">${fmt0(T.pt)} TTC</div></div>
+    <div class="metric"><div class="metric-label">Utilisé</div><div class="metric-value neg">${fmt0HT(T.u)}</div><div class="metric-sub">${fmt0(T.ut)} TTC</div></div>
+    <div class="metric"><div class="metric-label">Reste dû au total</div><div class="metric-value ${T.p - T.u >= 0 ? 'pos' : 'neg'}">${fmt0HT(T.p - T.u)}</div><div class="metric-sub">${fmt0(T.pt - T.ut)} TTC</div></div>
   </div>
   <div class="progress-bar" style="height:8px;margin:-8px 0 22px"><div class="progress-fill" style="width:${pct}%;background:${pct > 90 ? 'var(--danger-bd)' : 'var(--warning-bd)'}"></div></div>
   <div class="sl">Par agence</div>
-  <div class="card" style="padding:0">${rows.length ? `<div class="table-wrap"><table><thead><tr><th style="width:34%">Agence</th><th style="text-align:right">Provisionné HT</th><th style="text-align:right">Utilisé HT</th><th style="text-align:right">Restant HT</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="font-weight:600;white-space:normal">${esc(r.ag)}</td><td style="text-align:right;color:var(--warning)">${fmt0HT(r.provisionne)}</td><td style="text-align:right;color:var(--danger)">${fmt0HT(r.utilise)}</td><td style="text-align:right;font-weight:700;color:${r.restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${fmt0HT(r.restant)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Aucune campagne avec rétrocession</div>'}</div>
+  <div class="card" style="padding:0">${rows.length ? `<div class="table-wrap"><table><thead><tr><th style="width:34%">Agence</th><th style="text-align:right">Provisionné</th><th style="text-align:right">Utilisé</th><th style="text-align:right">Restant</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="font-weight:600;white-space:normal">${esc(r.ag)}</td><td style="text-align:right;color:var(--warning)">${dbl(r.provisionne, r.provisionne_ttc)}</td><td style="text-align:right;color:var(--danger)">${dbl(r.utilise, r.utilise_ttc)}</td><td style="text-align:right;font-weight:700;color:${r.restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${dbl(r.restant, r.restant_ttc)}</td></tr>`).join('')}</tbody><tfoot><tr style="border-top:1px solid var(--border2)"><td style="font-weight:700;padding:9px 12px">Total</td><td style="text-align:right;font-weight:700;color:var(--warning);padding:9px 12px">${dbl(T.p, T.pt)}</td><td style="text-align:right;font-weight:700;color:var(--danger);padding:9px 12px">${dbl(T.u, T.ut)}</td><td style="text-align:right;font-weight:700;padding:9px 12px">${dbl(T.p - T.u, T.pt - T.ut)}</td></tr></tfoot></table></div>` : '<div class="empty">Aucune campagne avec rétrocession</div>'}</div>
   <div class="sl" style="margin-top:22px">Dépenses sur le pot</div>
   <div class="card" style="padding:0">${potDeps.length ? potDeps.map(itemHTML).join('') : '<div class="empty">Aucune dépense sur le pot</div>'}</div>`;
 };
@@ -841,32 +902,55 @@ function rembourserTout(dir) {
 
 // ─── Page : Synthèse (marge globale) ───────────────────────────────
 let synthYear = new Date().getFullYear();
+const SY = { mois: '', camp: '' };
+function synthPeriode() { return SY.mois ? 'm:' + SY.mois : 'y:' + synthYear; }
 RENDER.synthese = function () {
   const y = String(synthYear);
-  const camps = (C.campagnes || []).filter((c) => c.statut !== 'annule' && (campMois(c) || '').startsWith(y));
+  const inPer = (k) => (k || '').startsWith(SY.mois || y);
+  const camps = (C.campagnes || []).filter((c) => c.statut !== 'annule' && inPer(campMois(c)) && (!SY.camp || c.id === SY.camp));
   const margeCamp = camps.reduce((s, c) => s + campMarge(c), 0);
   const caCamp = camps.reduce((s, c) => s + campCA(c), 0);
-  const fr = deps().filter((d) => (d.date || '').startsWith(y));
+  const fr = deps().filter((d) => inPer(d.date) && (!SY.camp || d.campagne_id === SY.camp));
   const horsPot = fr.filter((d) => d.categorie_id !== 'cat_pot');
   const totHT = horsPot.reduce((s, d) => s + d.ht, 0);
+  const ttcHorsPot = horsPot.reduce((s, d) => s + d.ttc, 0);
   const mg = margeCamp - totHT;
-  const byCat = {}; horsPot.forEach((d) => { byCat[d.categorie_id] = (byCat[d.categorie_id] || 0) + d.ht; });
+  const byCatT = {};
+  fr.forEach((d) => { const k = d.categorie_id; byCatT[k] = byCatT[k] || { ht: 0, tva: 0, ttc: 0, n: 0 }; byCatT[k].ht += d.ht; byCatT[k].tva += d.tva; byCatT[k].ttc += d.ttc; byCatT[k].n++; });
   const years = [...new Set([new Date().getFullYear(), ...deps().map((d) => +(d.date || '').slice(0, 4)).filter(Boolean), ...(C.campagnes || []).map((c) => +(campMois(c) || '').slice(0, 4)).filter(Boolean)])].sort();
-  $('page-synthese').innerHTML = `${mobileNav()}<div class="section-header"><h2 style="margin:0">Synthèse</h2><select onchange="synthYear=+this.value;RENDER.synthese()" style="font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text)">${years.map((x) => `<option${x === synthYear ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
-  <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
-    <div class="metric"><div class="metric-label">Marge des campagnes HT</div><div class="metric-value">${fmt0HT(margeCamp)}</div><div class="metric-sub">CA ${fmt0HT(caCamp)} − créateurs − rétro (${camps.length} campagnes)</div></div>
-    <div class="metric"><div class="metric-label">Frais HT (hors pot)</div><div class="metric-value neg">${fmt0HT(totHT)}</div><div class="metric-sub">${horsPot.length} frais</div></div>
-    <div class="metric" style="border:2px solid var(--border2)"><div class="metric-label">Marge globale HT</div><div class="metric-value ${mg >= 0 ? 'pos' : 'neg'}">${fmt0HT(mg)}</div><div class="metric-sub">${caCamp ? Math.round(mg / caCamp * 100) + ' % du CA' : ''}</div></div>
+  const sel = 'font-size:13px;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg);color:var(--text);font-family:var(--font)';
+  const nomCamp = SY.camp ? ((camp(SY.camp) || {}).nom || '') : '';
+  const per = SY.mois ? moisLabel(SY.mois) : 'année ' + y;
+  const go = (catKey) => `goDepenses({periode:'${synthPeriode()}',cat:'${catKey}',camp:'${SY.camp}'})`;
+  $('page-synthese').innerHTML = `${mobileNav()}<div class="section-header"><h2 style="margin:0">Synthèse</h2><button class="btn" onclick="openCatCreate()">＋ Créer une catégorie</button></div>
+  <div class="filters">
+    <select style="${sel}" onchange="synthYear=+this.value;SY.mois='';RENDER.synthese()">${years.map((x) => `<option${x === synthYear ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    <select style="${sel}" onchange="SY.mois=this.value;RENDER.synthese()"><option value="">Toute l’année</option>${MOIS.map((m, i) => { const k = y + '-' + String(i + 1).padStart(2, '0'); return `<option value="${k}"${SY.mois === k ? ' selected' : ''}>${m}</option>`; }).join('')}</select>
+    <select style="${sel};max-width:260px" onchange="SY.camp=this.value;RENDER.synthese()">${campOptions(SY.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
+    ${SY.mois || SY.camp ? `<button class="btn btn-sm" onclick="SY.mois='';SY.camp='';RENDER.synthese()">Effacer</button>` : ''}
   </div>
-  <div class="hint" style="margin:-10px 0 18px">Campagnes rattachées à l’année par leur mois de facturation (comme dans l’outil Campagnes), campagnes annulées exclues. Les dépenses sur le pot ne sont pas déduites : la rétro l’est déjà.</div>
-  <div class="sl">Frais par catégorie (HT, hors pot)</div>
+  ${SY.camp ? `<div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+    <div class="metric"><div class="metric-label">Marge de la campagne HT</div><div class="metric-value">${fmt0HT(margeCamp)}</div><div class="metric-sub">CA ${fmt0HT(caCamp)} − créateurs − rétro</div></div>
+    <div class="metric"><div class="metric-label">Frais rattachés (hors pot)</div><div class="metric-value neg">${fmt0HT(totHT)}</div><div class="metric-sub">${fmt0(ttcHorsPot)} TTC · ${horsPot.length} frais</div></div>
+    <div class="metric"><div class="metric-label">Après frais rattachés (indicatif)</div><div class="metric-value">${fmt0HT(mg)}</div><div class="metric-sub">les frais ne sont déduits qu’en marge globale</div></div>
+  </div>` : `<div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+    <div class="metric"><div class="metric-label">Marge des campagnes HT</div><div class="metric-value">${fmt0HT(margeCamp)}</div><div class="metric-sub">CA ${fmt0HT(caCamp)} − créateurs − rétro (${camps.length} campagnes)</div></div>
+    <div class="metric"><div class="metric-label">Frais (hors pot)</div><div class="metric-value neg">${fmt0HT(totHT)}</div><div class="metric-sub">${fmt0(ttcHorsPot)} TTC · ${horsPot.length} frais</div></div>
+    <div class="metric" style="border:2px solid var(--border2)"><div class="metric-label">Marge globale HT</div><div class="metric-value ${mg >= 0 ? 'pos' : 'neg'}">${fmt0HT(mg)}</div><div class="metric-sub">${caCamp ? Math.round(mg / caCamp * 100) + ' % du CA' : ''}</div></div>
+  </div>`}
+  <div class="hint" style="margin:-10px 0 18px">${esc(per)}${nomCamp ? ' · ' + esc(nomCamp) : ''}. Campagnes rattachées par leur mois de facturation, campagnes annulées exclues. Les dépenses sur le pot ne sont pas déduites : la rétro l’est déjà.</div>
+  <div class="sl">Frais par catégorie — cliquez pour afficher toutes les lignes</div>
   <div class="card" style="padding:0">${GROUPES.filter((g) => g.id !== 'pot').map((g) => {
-    const cs = F.categories.filter((c) => c.groupe === g.id && byCat[c.id]);
+    const cs = F.categories.filter((c) => c.groupe === g.id && byCatT[c.id]);
     if (!cs.length) return '';
-    const st = cs.reduce((s, c) => s + byCat[c.id], 0);
-    return `<div class="sum-row" style="background:var(--bg2)"><strong>${g.l}</strong><strong>${fmtHT(st)}</strong></div>` + cs.sort((a, b) => byCat[b.id] - byCat[a.id]).map((c) => `<div class="sum-row"><span>${esc(c.nom)}</span><span>${fmtHT(byCat[c.id])}</span></div>`).join('');
-  }).join('') || '<div class="empty">Aucun frais cette année</div>'}</div>`;
+    const st = cs.reduce((s, c) => ({ ht: s.ht + byCatT[c.id].ht, ttc: s.ttc + byCatT[c.id].ttc }), { ht: 0, ttc: 0 });
+    return `<div class="sum-row" style="background:var(--bg2);cursor:pointer" onclick="${go('g:' + g.id)}"><strong>${g.l} ›</strong><strong>${fmtHT(st.ht)} · ${fmtTTC(st.ttc)}</strong></div>` + cs.sort((a, b) => byCatT[b.id].ht - byCatT[a.id].ht).map((c) => `<div class="sum-row" style="cursor:pointer" onclick="${go(c.id)}"><span>${esc(c.nom)} <span style="color:var(--text3)">(${byCatT[c.id].n}) ›</span></span><span>${fmtHT(byCatT[c.id].ht)} · ${fmtTTC(byCatT[c.id].ttc)}</span></div>`).join('');
+  }).join('') || '<div class="empty">Aucun frais sur cette sélection</div>'}
+  ${horsPot.length ? `<div class="sum-row" style="border-top:1px solid var(--border2);cursor:pointer" onclick="${go('_horspot')}"><strong>Total frais (hors pot) ›</strong><strong>${fmtHT(totHT)} · ${fmtTTC(ttcHorsPot)}</strong></div>` : ''}</div>
+  ${byCatT.cat_pot ? `<div class="sl" style="margin-top:20px">Pour information (non déduit de la marge)</div><div class="card" style="padding:0"><div class="sum-row" style="cursor:pointer" onclick="${go('cat_pot')}"><span>Dépenses sur le pot de rétrocession <span style="color:var(--text3)">(${byCatT.cat_pot.n}) ›</span></span><span>${fmtHT(byCatT.cat_pot.ht)} · ${fmtTTC(byCatT.cat_pot.ttc)}</span></div></div>` : ''}`;
 };
+
+function openCatDetail(key, year) { goDepenses({ periode: year ? 'y:' + year : 'tout', cat: key.startsWith('grp:') ? 'g:' + key.slice(4) : key }); }
 
 // ─── Page : Exports ────────────────────────────────────────────────
 const EXP = { periode: 'mois_prec', from: '', to: '' };
@@ -928,7 +1012,7 @@ RENDER.params = function () {
   <div class="sl">Cet appareil</div>
   <div class="card" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="syncNow()">Forcer la synchronisation</button><button class="btn" onclick="if(confirm('Oublier le mot de passe sur cet appareil ?')){localStorage.removeItem('${KEY_PWD}');location.reload();}">Oublier le mot de passe</button></div>`;
 };
-function addCat(g) { const n = (prompt('Nom de la nouvelle catégorie :') || '').trim(); if (!n) return; F.categories.push({ id: 'cat_' + uid(), nom: n, groupe: g, actif: true, ordre: 99, updated_at: Date.now() }); save(); refresh(); }
+function addCat(g) { const n = (prompt('Nom de la nouvelle catégorie :') || '').trim(); if (!n) return; if (createCat(n, g)) refresh(); }
 function renameCat(id) { const c = F.categories.find((x) => x.id === id); const n = (prompt('Nouveau nom :', c.nom) || '').trim(); if (!n || n === c.nom) return; c.nom = n; c.updated_at = Date.now(); save(); refresh(); }
 function toggleCat(id) { const c = F.categories.find((x) => x.id === id); c.actif = c.actif === false; c.updated_at = Date.now(); save(); refresh(); }
 function addDir() { const n = ($('new-dir').value || '').trim(); if (!n) return; F.params = Object.assign({}, F.params, { dirigeants: [...F.params.dirigeants, n], updated_at: Date.now() }); save(); refresh(); }
