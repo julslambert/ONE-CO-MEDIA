@@ -177,3 +177,8 @@ tr:last-child td{border-bottom:none}tr:hover td{background:var(--bg2)}
   .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .chip { flex-shrink: 0; }
 }
+
+@media (max-width: 760px) {
+  /* la zone de contenu prend la largeur de l ecran : les tableaux defilent dans leur cadre au lieu d elargir la page */
+  .main-content > .wrap { width: 100%; box-sizing: border-box; }
+}

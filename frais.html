@@ -388,9 +388,10 @@ const camp = (id) => C.campagnes.find((c) => c.id === id);
 // ─── Calculs campagnes (repris de l'outil Campagnes, lecture seule) ─
 const isFakeFC = (f) => !f.numero || f.numero.trim().toUpperCase() === 'FC';
 function campCA(c) {
-  const fc = (C.factures_clients || []).filter((f) => f.campagne_id === c.id && !isFakeFC(f));
-  const fact = fc.reduce((s, f) => s + (f.montant_ht || 0), 0);
-  return fact || (c.budget_ht || 0);
+  const all = (C.factures_clients || []).filter((f) => f.campagne_id === c.id);
+  const fact = all.filter((f) => !isFakeFC(f)).reduce((s, f) => s + (f.montant_ht || 0), 0);
+  const aFact = all.filter(isFakeFC).reduce((s, f) => s + (f.montant_ht || 0), 0);
+  return fact ? fact + aFact : (c.budget_ht || 0);
 }
 const campRetro = (c) => campCA(c) * (c.retrocession_pct || 0) / 100;
 const campCreateurs = (c) => (C.createurs || []).filter((x) => x.campagne_id === c.id).reduce((s, x) => s + (x.montant_ht || 0), 0);
@@ -415,12 +416,21 @@ const agLabel = (a) => agenceLabels()[normAg(a)] || (a || '--');
 function agences() {
   return Object.values(agenceLabels()).sort((a, b) => a.localeCompare(b, 'fr'));
 }
-function potParAgence() {
+const campAnnee = (c) => (campMois(c) || '').slice(0, 4) || String(new Date().getFullYear());
+function potParAgence(y) {
   const lab = agenceLabels();
   const m = {};
-  const row = (ag) => { const l = ag ? (lab[normAg(ag)] || ag.trim()) : '--'; return (m[l] = m[l] || { provisionne: 0, utilise: 0, utilise_ttc: 0 }); };
-  (C.campagnes || []).forEach((c) => { row(c.agence).provisionne += campRetro(c); });
-  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => { const r = row(d.agence); r.utilise += d.ht || 0; r.utilise_ttc += (d.ht || 0) * 1.2; });
+  const row = (ag) => { const l = ag ? (lab[normAg(ag)] || ag.trim()) : '--'; return (m[l] = m[l] || { report: 0, provisionne: 0, utilise: 0, utilise_ttc: 0 }); };
+  (C.campagnes || []).forEach((c) => {
+    if (!y) { row(c.agence).provisionne += campRetro(c); return; }
+    const a = campAnnee(c);
+    if (a === y) row(c.agence).provisionne += campRetro(c); else if (a < y) row(c.agence).report += campRetro(c);
+  });
+  deps().filter((d) => d.categorie_id === 'cat_pot').forEach((d) => {
+    const dy = (d.date || '').slice(0, 4);
+    if (!y || dy === y) { const r = row(d.agence); r.utilise += d.ht || 0; r.utilise_ttc += (d.ht || 0) * 1.2; }
+    else if (dy && dy < y) row(d.agence).report -= d.ht || 0;
+  });
   return m;
 }
 
@@ -508,10 +518,32 @@ function showPage(p) {
   document.querySelectorAll('.sidebar-btn[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === p));
   const plus = ['synthese', 'export', 'params'];
   document.querySelectorAll('.tabbar button').forEach((x) => x.classList.toggle('active', x.dataset.page === p || (x.dataset.page === 'plus' && plus.includes(p))));
+  renderAnneeBar();
   (RENDER[p] || (() => {}))();
   window.scrollTo({ top: 0 });
 }
 const refresh = () => (RENDER[curPage] || (() => {}))();
+// ─── Sélecteur d'année global (partagé avec l'outil Campagnes : même clé locale) ───
+let ANNEE = lsGet('oneco_annee') || String(new Date().getFullYear());
+function anneesDispo() {
+  const cy = new Date().getFullYear();
+  const s = new Set([String(cy), String(cy + 1)]);
+  deps().forEach((d) => { if (d.date) s.add(d.date.slice(0, 4)); });
+  (C.campagnes || []).forEach((c) => s.add(campAnnee(c)));
+  if (ANNEE !== 'tout') s.add(ANNEE);
+  return [...s].filter((y) => /^\d{4}$/.test(y)).sort();
+}
+function appliquerAnnee() {
+  if (ANNEE === 'tout') { FLT.periode = 'tout'; } else { FLT.periode = 'y:' + ANNEE; synthYear = +ANNEE; }
+  SY.mois = '';
+}
+function renderAnneeBar() {
+  const b = $('annee-bar'); if (!b) return;
+  b.innerHTML = '<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-right:2px">Année</span>'
+    + ['tout'].concat(anneesDispo()).map((y) => `<button class="chip${ANNEE === y ? ' active' : ''}" onclick="setAnnee('${y}')">${y === 'tout' ? 'Tout' : y}</button>`).join('');
+}
+function setAnnee(y) { ANNEE = String(y); lsSet('oneco_annee', ANNEE); appliquerAnnee(); renderAnneeBar(); refresh(); }
+
 const closeModal = () => { $('modal-container').innerHTML = ''; };
 const closeModalIfBg = (e) => { if (e.target === e.currentTarget) closeModal(); };
 const mobileNav = () => `<div class="chip-row fr-mobile-only" style="margin-bottom:14px">${[['synthese', 'Synthèse'], ['export', 'Exports'], ['params', 'Paramètres']].map(([p, l]) => `<span class="chip ${curPage === p ? 'active' : ''}" onclick="showPage('${p}')">${l}</span>`).join('')}</div>`;
@@ -794,7 +826,7 @@ function periodRange(p, from, to) {
 const PERIODES = [['mois', 'Mois en cours'], ['mois_prec', 'Mois précédent'], ['trimestre', 'Trimestre en cours'], ['annee', 'Année en cours'], ['tout', 'Tout'], ['libre', 'Période libre']];
 function periodeOptions(sel) {
   const ms = [...new Set(deps().map((d) => (d.date || '').slice(0, 7)).filter((k) => k.length === 7))].sort().reverse();
-  const ys = [...new Set(ms.map((k) => k.slice(0, 4)))];
+  const ys = [...new Set(ms.map((k) => k.slice(0, 4)).concat(ANNEE !== 'tout' ? [ANNEE] : []))].sort().reverse();
   return `<optgroup label="Raccourcis">${PERIODES.map(([v, l]) => `<option value="${v}"${sel === v ? ' selected' : ''}>${l}</option>`).join('')}</optgroup>`
     + (ms.length ? `<optgroup label="Mois">${ms.map((k) => `<option value="m:${k}"${sel === 'm:' + k ? ' selected' : ''}>${moisLabel(k)}</option>`).join('')}</optgroup>` : '')
     + (ys.length ? `<optgroup label="Années">${ys.map((y) => `<option value="y:${y}"${sel === 'y:' + y ? ' selected' : ''}>Année ${y}</option>`).join('')}</optgroup>` : '');
@@ -853,23 +885,25 @@ RENDER.depenses = function () {
 
 // ─── Page : Pot de rétrocession ────────────────────────────────────
 RENDER.pot = function () {
-  const m = potParAgence();
+  const Y = ANNEE === 'tout' ? '' : ANNEE;
+  const m = potParAgence(Y);
   // TTC du provisionné : rétro × 1,2 (même convention que l'onglet Rétrocessions de l'outil Campagnes)
-  const rows = Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map((ag) => ({ ag, ...m[ag], provisionne_ttc: m[ag].provisionne * 1.2, restant: m[ag].provisionne - m[ag].utilise, restant_ttc: m[ag].provisionne * 1.2 - m[ag].utilise_ttc }));
-  const T = rows.reduce((s, r) => ({ p: s.p + r.provisionne, u: s.u + r.utilise, pt: s.pt + r.provisionne_ttc, ut: s.ut + r.utilise_ttc }), { p: 0, u: 0, pt: 0, ut: 0 });
+  const rows = Object.keys(m).sort((a, b) => a.localeCompare(b, 'fr')).map((ag) => ({ ag, ...m[ag], provisionne_ttc: m[ag].provisionne * 1.2, restant: m[ag].report + m[ag].provisionne - m[ag].utilise, restant_ttc: (m[ag].report + m[ag].provisionne) * 1.2 - m[ag].utilise_ttc })).filter((r) => Math.abs(r.report) > 0.5 || r.provisionne || r.utilise);
+  const T = rows.reduce((s, r) => ({ r: s.r + r.report, p: s.p + r.provisionne, u: s.u + r.utilise, pt: s.pt + r.provisionne_ttc, ut: s.ut + r.utilise_ttc }), { r: 0, p: 0, u: 0, pt: 0, ut: 0 });
   const dbl = (ht, ttc) => `${fmt0HT(ht)}<div style="font-size:11px;color:var(--text2);font-weight:400">${fmt0(ttc)} TTC</div>`;
-  const potDeps = deps().filter((d) => d.categorie_id === 'cat_pot').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const pct = T.p > 0 ? Math.min(100, Math.round(T.u / T.p * 100)) : 0;
+  const potDeps = deps().filter((d) => d.categorie_id === 'cat_pot' && (!Y || (d.date || '').startsWith(Y))).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const pct = T.r + T.p > 0 ? Math.min(100, Math.round(T.u / (T.r + T.p) * 100)) : 0;
   $('page-pot').innerHTML = `<div class="section-header"><h2 style="margin:0">Pot de rétrocession</h2><button class="btn btn-primary" onclick="openForm();setTimeout(()=>{$('fm-cat').value='cat_pot';onCatChange();},0)">+ Dépense sur le pot</button></div>
   <div class="alert alert-info" style="font-size:12px">Le pot se suit en HT : provisionné = rétro HT de chaque campagne (outil Campagnes, lecture seule) ; chaque dépense est déduite pour son montant HT, quelle que soit sa TVA. Les montants TTC affichés = HT × 1,2. Ces dépenses ne réduisent pas les marges.</div>
-  <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
-    <div class="metric"><div class="metric-label">Provisionné</div><div class="metric-value warn">${fmt0HT(T.p)}</div><div class="metric-sub">${fmt0(T.pt)} TTC</div></div>
-    <div class="metric"><div class="metric-label">Utilisé</div><div class="metric-value neg">${fmt0HT(T.u)}</div><div class="metric-sub">${fmt0(T.ut)} TTC</div></div>
-    <div class="metric"><div class="metric-label">Reste dû au total</div><div class="metric-value ${T.p - T.u >= 0 ? 'pos' : 'neg'}">${fmt0HT(T.p - T.u)}</div><div class="metric-sub">${fmt0(T.pt - T.ut)} TTC</div></div>
+  <div class="metrics" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    ${Y ? `<div class="metric"><div class="metric-label">Report au 31/12/${+Y - 1}</div><div class="metric-value">${fmt0HT(T.r)}</div><div class="metric-sub">${fmt0(T.r * 1.2)} TTC</div></div>` : ''}
+    <div class="metric"><div class="metric-label">Provisionné${Y ? ' ' + Y : ''}</div><div class="metric-value warn">${fmt0HT(T.p)}</div><div class="metric-sub">${fmt0(T.pt)} TTC</div></div>
+    <div class="metric"><div class="metric-label">Utilisé${Y ? ' ' + Y : ''}</div><div class="metric-value neg">${fmt0HT(T.u)}</div><div class="metric-sub">${fmt0(T.ut)} TTC</div></div>
+    <div class="metric"><div class="metric-label">${Y ? 'Reste dû fin ' + Y : 'Reste dû au total'}</div><div class="metric-value ${T.r + T.p - T.u >= 0 ? 'pos' : 'neg'}">${fmt0HT(T.r + T.p - T.u)}</div><div class="metric-sub">${fmt0(T.r * 1.2 + T.pt - T.ut)} TTC</div></div>
   </div>
   <div class="progress-bar" style="height:8px;margin:-8px 0 22px"><div class="progress-fill" style="width:${pct}%;background:${pct > 90 ? 'var(--danger-bd)' : 'var(--warning-bd)'}"></div></div>
   <div class="sl">Par agence</div>
-  <div class="card" style="padding:0">${rows.length ? `<div class="table-wrap"><table><thead><tr><th style="width:34%">Agence</th><th style="text-align:right">Provisionné</th><th style="text-align:right">Utilisé</th><th style="text-align:right">Restant</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="font-weight:600;white-space:normal">${esc(r.ag)}</td><td style="text-align:right;color:var(--warning)">${dbl(r.provisionne, r.provisionne_ttc)}</td><td style="text-align:right;color:var(--danger)">${dbl(r.utilise, r.utilise_ttc)}</td><td style="text-align:right;font-weight:700;color:${r.restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${dbl(r.restant, r.restant_ttc)}</td></tr>`).join('')}</tbody><tfoot><tr style="border-top:1px solid var(--border2)"><td style="font-weight:700;padding:9px 12px">Total</td><td style="text-align:right;font-weight:700;color:var(--warning);padding:9px 12px">${dbl(T.p, T.pt)}</td><td style="text-align:right;font-weight:700;color:var(--danger);padding:9px 12px">${dbl(T.u, T.ut)}</td><td style="text-align:right;font-weight:700;padding:9px 12px">${dbl(T.p - T.u, T.pt - T.ut)}</td></tr></tfoot></table></div>` : '<div class="empty">Aucune campagne avec rétrocession</div>'}</div>
+  <div class="card" style="padding:0">${rows.length ? `<div class="table-wrap"><table><thead><tr><th style="width:30%">Agence</th>${Y ? '<th style="text-align:right">Report</th>' : ''}<th style="text-align:right">Provisionné</th><th style="text-align:right">Utilisé</th><th style="text-align:right">Restant</th></tr></thead><tbody>${rows.map((r) => `<tr><td style="font-weight:600;white-space:normal">${esc(r.ag)}</td>${Y ? `<td style="text-align:right">${dbl(r.report, r.report * 1.2)}</td>` : ''}<td style="text-align:right;color:var(--warning)">${dbl(r.provisionne, r.provisionne_ttc)}</td><td style="text-align:right;color:var(--danger)">${dbl(r.utilise, r.utilise_ttc)}</td><td style="text-align:right;font-weight:700;color:${r.restant >= 0 ? 'var(--success)' : 'var(--danger)'}">${dbl(r.restant, r.restant_ttc)}</td></tr>`).join('')}</tbody><tfoot><tr style="border-top:1px solid var(--border2)"><td style="font-weight:700;padding:9px 12px">Total</td>${Y ? `<td style="text-align:right;font-weight:700;padding:9px 12px">${dbl(T.r, T.r * 1.2)}</td>` : ''}<td style="text-align:right;font-weight:700;color:var(--warning);padding:9px 12px">${dbl(T.p, T.pt)}</td><td style="text-align:right;font-weight:700;color:var(--danger);padding:9px 12px">${dbl(T.u, T.ut)}</td><td style="text-align:right;font-weight:700;padding:9px 12px">${dbl(T.r + T.p - T.u, T.r * 1.2 + T.pt - T.ut)}</td></tr></tfoot></table></div>` : '<div class="empty">Aucune campagne avec rétrocession</div>'}</div>
   <div class="sl" style="margin-top:22px">Dépenses sur le pot</div>
   <div class="card" style="padding:0">${potDeps.length ? potDeps.map(itemHTML).join('') : '<div class="empty">Aucune dépense sur le pot</div>'}</div>`;
 };
@@ -924,7 +958,7 @@ RENDER.synthese = function () {
   const go = (catKey) => `goDepenses({periode:'${synthPeriode()}',cat:'${catKey}',camp:'${SY.camp}'})`;
   $('page-synthese').innerHTML = `${mobileNav()}<div class="section-header"><h2 style="margin:0">Synthèse</h2><button class="btn" onclick="openCatCreate()">＋ Créer une catégorie</button></div>
   <div class="filters">
-    <select style="${sel}" onchange="synthYear=+this.value;SY.mois='';RENDER.synthese()">${years.map((x) => `<option${x === synthYear ? ' selected' : ''}>${x}</option>`).join('')}</select>
+    <select style="${sel}" onchange="setAnnee(this.value)">${(years.includes(synthYear) ? years : years.concat([synthYear]).sort()).map((x) => `<option${x === synthYear ? ' selected' : ''}>${x}</option>`).join('')}</select>
     <select style="${sel}" onchange="SY.mois=this.value;RENDER.synthese()"><option value="">Toute l’année</option>${MOIS.map((m, i) => { const k = y + '-' + String(i + 1).padStart(2, '0'); return `<option value="${k}"${SY.mois === k ? ' selected' : ''}>${m}</option>`; }).join('')}</select>
     <select style="${sel};max-width:260px" onchange="SY.camp=this.value;RENDER.synthese()">${campOptions(SY.camp).replace('— Aucune —', 'Toutes campagnes')}</select>
     ${SY.mois || SY.camp ? `<button class="btn btn-sm" onclick="SY.mois='';SY.camp='';RENDER.synthese()">Effacer</button>` : ''}
@@ -1068,10 +1102,13 @@ async function init() {
     document.body.prepend(b);
   }
   if (!F.params.dirigeants.length && myName()) { /* proposé dans le formulaire, ajout manuel dans Paramètres */ }
+  { const wrap = document.querySelector('.main-content .wrap'); if (wrap && !$('annee-bar')) { const b = document.createElement('div'); b.id = 'annee-bar'; b.className = 'chip-row'; b.style.cssText = 'align-items:center;margin-bottom:14px'; wrap.insertBefore(b, wrap.firstChild); } }
+  appliquerAnnee();
   showPage('saisie');
   setSync('saving', 'Connexion...');
   await pullCampagnes();
   await pullFrais();
+  renderAnneeBar();
   refresh();
   setInterval(async () => {
     if (document.hidden) return;
