@@ -533,12 +533,15 @@ function anneesDispo() {
   if (ANNEE !== 'tout') s.add(ANNEE);
   return [...s].filter((y) => /^\d{4}$/.test(y)).sort();
 }
+// L'année ne s'applique qu'aux pages de chiffres (Synthèse, Pot) ; la liste des frais garde son propre filtre de période.
+const PAGES_ANNEE = ['synthese', 'pot'];
 function appliquerAnnee() {
-  if (ANNEE === 'tout') { FLT.periode = 'tout'; } else { FLT.periode = 'y:' + ANNEE; synthYear = +ANNEE; }
+  if (ANNEE !== 'tout') synthYear = +ANNEE;
   SY.mois = '';
 }
 function renderAnneeBar() {
   const b = $('annee-bar'); if (!b) return;
+  b.style.display = PAGES_ANNEE.includes(curPage) ? '' : 'none';
   b.innerHTML = '<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-right:2px">Année</span>'
     + ['tout'].concat(anneesDispo()).map((y) => `<button class="chip${ANNEE === y ? ' active' : ''}" onclick="setAnnee('${y}')">${y === 'tout' ? 'Tout' : y}</button>`).join('');
 }
