@@ -330,11 +330,35 @@ function getKey() {
   return k || '';
 }
 let authFailed = false;
+// ─── Accès comptable : consultation seule ──────────────────────────
+// Le relais signale l'accès comptable (X-Acces: lecture) et refuse de toute façon toute écriture.
+let LECTURE = lsGet('oneco_lecture') === '1';
+function appliquerLectureUI() {
+  if (typeof document === 'undefined' || !document.body) return;
+  document.body.classList.toggle('lecture', LECTURE);
+  if (!$('lecture-style')) { const st = document.createElement('style'); st.id = 'lecture-style'; st.textContent = 'body.lecture .btn-primary,body.lecture .btn-danger,body.lecture [data-page="saisie"],body.lecture [data-page="params"]{display:none!important}'; document.head.appendChild(st); }
+  let b = $('lecture-banner');
+  if (LECTURE && !b) { b = document.createElement('div'); b.id = 'lecture-banner'; b.style.cssText = 'position:sticky;top:0;z-index:1000;background:#1d4ed8;color:#fff;font-size:13px;font-weight:600;padding:8px 16px;text-align:center'; b.textContent = 'Accès comptable — consultation seule. Rien de ce que vous modifiez ici n\'est enregistré.'; (document.querySelector('.main-content') || document.body).prepend(b); }
+  else if (!LECTURE && b) b.remove();
+}
+function setLecture(on) {
+  on = !!on; if (on === LECTURE && document.body && document.body.classList.contains('lecture') === on) return;
+  LECTURE = on; try { on ? localStorage.setItem('oneco_lecture', '1') : localStorage.removeItem('oneco_lecture'); } catch (e) {}
+  appliquerLectureUI();
+  if (on && (curPage === 'saisie' || curPage === 'params')) showPage('depenses');
+}
+function lectureToast() {
+  let t = $('lecture-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'lecture-toast'; t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:2000;background:#111;color:#fff;font-size:13px;padding:10px 16px;border-radius:8px'; document.body.appendChild(t); }
+  t.textContent = 'Consultation seule : modification non enregistrée.'; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
 async function api(path, opts = {}) {
   const o = Object.assign({}, opts);
   o.headers = Object.assign({}, o.headers || {}, { 'X-App-Key': getKey() });
   o.cache = 'no-store';
   const r = await fetch(PROXY + path, o);
+  if (r.ok || r.status === 403) { if (r.headers.get('X-Acces') === 'lecture') setLecture(true); else if (r.ok) setLecture(false); }
   if (r.status === 401 && !authFailed) {
     authFailed = true;
     try { localStorage.removeItem(KEY_PWD); } catch (e) {}
@@ -449,6 +473,11 @@ function loadLocal() {
 }
 const saveLocal = () => lsSet(KEY_LOCAL, JSON.stringify(F));
 function save() {
+  if (LECTURE) { // annule la modification : on recharge la dernière version lue
+    lectureToast(); clearTimeout(pushTimer);
+    pushTimer = setTimeout(async () => { try { F = ensureDefaults(await fetchRemoteFrais()); saveLocal(); } catch (e) { loadLocal(); } if (!$('modal-container').innerHTML) refresh(); }, 0);
+    return;
+  }
   F._lastModified = Date.now();
   saveLocal();
   clearTimeout(pushTimer);
@@ -460,6 +489,7 @@ async function fetchRemoteFrais() {
   return await r.json();
 }
 async function pushFrais() {
+  if (LECTURE) { setSync('ok', 'Consultation seule'); return; }
   if (ESSAI) { saveLocal(); setSync('ok', 'Mode essai — enregistré sur cet appareil'); return; }
   if (syncing) { clearTimeout(pushTimer); pushTimer = setTimeout(pushFrais, 800); return; }
   syncing = true; setSync('saving', 'Sauvegarde...');
@@ -479,6 +509,7 @@ async function pullFrais() {
     const remote = await fetchRemoteFrais();
     const sig = () => F.depenses.map((d) => d.id + ':' + (d.updated_at || 0)).sort().join('|') + '#' + F.categories.map((c) => c.id + ':' + (c.updated_at || 0)).sort().join('|') + '#' + (F.params.updated_at || 0);
     const before = sig();
+    if (LECTURE) { F = ensureDefaults(remote); saveLocal(); setSync('ok', 'Consultation seule ' + hhmm()); return before !== sig(); }
     const localHasMore = needsPush(remote);
     F = ensureDefaults(mergeDocs(F, remote)); saveLocal();
     if (localHasMore) pushFrais(); else setSync('ok', 'Synchronisé ' + hhmm());
@@ -1111,6 +1142,8 @@ async function init() {
   setSync('saving', 'Connexion...');
   await pullCampagnes();
   await pullFrais();
+  appliquerLectureUI();
+  if (LECTURE && (curPage === 'saisie' || curPage === 'params')) showPage('depenses');
   renderAnneeBar();
   refresh();
   setInterval(async () => {

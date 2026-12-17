@@ -15,6 +15,7 @@
     o=Object.assign({},o||{});
     o.headers=Object.assign({},o.headers||{},{'X-App-Key':getKey()});
     return _fetch(u,o).then(r=>{
+      if(r.ok||r.status===403){if(r.headers.get('X-Acces')==='lecture')window.oneCoLecture(true);else if(r.ok)window.oneCoLecture(false);}
       if(r.status===401&&!window._oneCoAuthFail){
         window._oneCoAuthFail=true;
         localStorage.removeItem(KEY);
@@ -25,6 +26,22 @@
     });
   };
 })();
+// ─── ACCÈS COMPTABLE : CONSULTATION SEULE ─────────────────────────
+// Le relais signale l'accès comptable (en-tête X-Acces: lecture) et refuse de toute façon toute écriture.
+// Ici : bandeau, boutons de création/suppression masqués, aucun enregistrement local ni envoi,
+// et toute modification tentée est annulée aussitôt (rechargement de la dernière version lue).
+window.LECTURE=(()=>{try{return localStorage.getItem('oneco_lecture')==='1';}catch(e){return false;}})();
+let __derniereAction=0,__annulEnCours=false,__annulPrevue=false;
+['click','change','input'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(ev==='click'&&t&&t.closest&&t.closest('.sidebar-btn,.nav button,#annee-bar'))return; /* simple navigation */__derniereAction=Date.now();},true));
+function appliquerLectureUI(){if(!document.body)return;document.body.classList.toggle('lecture',!!window.LECTURE);let b=document.getElementById('lecture-banner');
+ if(window.LECTURE&&!b){b=document.createElement('div');b.id='lecture-banner';b.style.cssText='position:sticky;top:0;z-index:1000;background:#1d4ed8;color:#fff;font-size:13px;font-weight:600;padding:8px 16px;text-align:center';b.textContent='Accès comptable — consultation seule. Rien de ce que vous modifiez ici n\'est enregistré.';(document.querySelector('.main-content')||document.body).prepend(b);}
+ else if(!window.LECTURE&&b)b.remove();
+ if(!document.getElementById('lecture-style')){const st=document.createElement('style');st.id='lecture-style';st.textContent='body.lecture .btn-primary,body.lecture .btn-danger{display:none!important}';document.head.appendChild(st);}}
+window.oneCoLecture=function(on){on=!!on;if(on===!!window.LECTURE&&document.body&&document.body.classList.contains('lecture')===on)return;window.LECTURE=on;try{on?localStorage.setItem('oneco_lecture','1'):localStorage.removeItem('oneco_lecture');}catch(e){}appliquerLectureUI();};
+document.addEventListener('DOMContentLoaded',appliquerLectureUI);
+function lectureToast(){let t=document.getElementById('lecture-toast');if(!t){t=document.createElement('div');t.id='lecture-toast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000;background:#111;color:#fff;font-size:13px;padding:10px 16px;border-radius:8px';document.body.appendChild(t);}t.textContent='Consultation seule : modification non enregistrée.';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';},2500);}
+function lectureRefus(){if(__annulEnCours||__annulPrevue)return;if(Date.now()-__derniereAction>2000)return; /* mise à jour automatique pendant l'affichage : ignorée */
+ __annulPrevue=true;lectureToast();setTimeout(()=>{__annulPrevue=false;__annulEnCours=true;try{loadLocal();updateHeader();refreshCurrentPage();}catch(e){}finally{__annulEnCours=false;__derniereAction=0;}},0);}
 // ─── STORAGE & SYNC ───────────────────────────────────────────────
 // ─── PROTECTION ENCODAGE UTF-8 ────────────────────────────────────
 function fixEncoding(str){if(typeof str!=='string')return str;let prev=str;for(let i=0;i<10;i++){try{const fixed=decodeURIComponent(escape(prev));if(fixed===prev)break;prev=fixed;}catch(e){break;}}return prev;}
@@ -40,7 +57,7 @@ let saveTimer=null;
 let lastCloudTs=0;
 function loadLocal(){try{const s=localStorage.getItem(SK);if(s){const parsed=JSON.parse(s);if(parsed&&(parsed.campagnes?.length>0||parsed._lastModified)){D=parsed;if(isCorrupted(D)){console.warn('[ENCODING] Donnees locales corrompues detectees, reparation...');fixAllStrings(D);}migrateD();}}}catch(e){}}
 function migrateD(){if(!D.retrocessions_paiements)D.retrocessions_paiements=[];if(!D.factures_oneco)D.factures_oneco=[];if(!D.virements)D.virements={};if(!D.contrats)D.contrats={};}
-function saveLocal(){D._lastModified=Date.now();try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){}}
+function saveLocal(){if(window.LECTURE)return;D._lastModified=Date.now();try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){}}
 function saveLocalSilent(){try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){}}
 function loadSyncCfg(){}
 function saveSyncCfg(){}
@@ -58,9 +75,9 @@ async function fetchCloud(){const r=await fetch('https://oneco-proxy.julslambert
 function adoptCloud(c){D=c;migrateD();saveLocalSilent();setBase(c._lastModified||0);}
 function showConflictBanner(){let b=document.getElementById('conflict-banner');if(!b){b=document.createElement('div');b.id='conflict-banner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:1001;background:#d93025;color:#fff;font-size:13px;font-weight:600;padding:10px 20px;display:flex;gap:10px;align-items:center';document.body.appendChild(b);}b.innerHTML='Les donnees ont ete modifiees sur un autre appareil : la page a ete mise a jour avec la derniere version. Si vous veniez de faire une modification, verifiez-la et refaites-la si besoin. <button onclick="this.parentNode.remove()" style="margin-left:auto;background:rgba(255,255,255,.25);border:none;color:#fff;font-weight:700;padding:3px 10px;border-radius:4px;cursor:pointer">OK</button>';}
 async function resolveConflict(){try{const c=await fetchCloud();adoptCloud(c);updateHeader();refreshCurrentPage();showConflictBanner();syncOk();}catch(e){setSyncStatus('err','Erreur reseau');}}
-async function pushToCloud(){if(!syncReady){pendingPush=true;setSyncStatus('saving','En attente de synchronisation...');return;}setSyncStatus('saving','Sauvegarde...');try{const r=await fetch('https://oneco-proxy.julslambert.workers.dev/gh/data',{method:'PUT',headers:{'Content-Type':'application/json','X-Base-Version':String(baseTs)},body:JSON.stringify(D)});if(r.ok){setBase(D._lastModified||0);syncOk();}else if(r.status===409){await resolveConflict();}else{setSyncStatus('err','Erreur sync ('+r.status+')');}}catch(e){setSyncStatus('err','Erreur reseau');}}
-async function startupSync(){const c=await fetchCloud();const cloudTs=c._lastModified||0;const localTs=D._lastModified||0;const localUnsynced=localTs>cloudTs&&baseTs===cloudTs&&cloudTs>0;if(localUnsynced){syncReady=true;await pushToCloud();}else{adoptCloud(c);syncReady=true;}if(pendingPush){pendingPush=false;}autoTermineAll();syncOk();}
-async function pullFromCloud(forceOverwrite=false){setSyncStatus('saving','Verification...');await loadFrais();try{if(!syncReady){await startupSync();return true;}const c=await fetchCloud();const cloudTs=c._lastModified||0;const localTs=D._lastModified||0;if(!forceOverwrite&&localTs>cloudTs&&baseTs===cloudTs){await pushToCloud();return true;}adoptCloud(c);syncOk();return true;}catch(e){setSyncStatus('err','Erreur reseau');return false;}}
+async function pushToCloud(){if(window.LECTURE){setSyncStatus('ok','Consultation seule');return;}if(!syncReady){pendingPush=true;setSyncStatus('saving','En attente de synchronisation...');return;}setSyncStatus('saving','Sauvegarde...');try{const r=await fetch('https://oneco-proxy.julslambert.workers.dev/gh/data',{method:'PUT',headers:{'Content-Type':'application/json','X-Base-Version':String(baseTs)},body:JSON.stringify(D)});if(r.ok){setBase(D._lastModified||0);syncOk();}else if(r.status===409){await resolveConflict();}else{setSyncStatus('err','Erreur sync ('+r.status+')');}}catch(e){setSyncStatus('err','Erreur reseau');}}
+async function startupSync(){const c=await fetchCloud();const cloudTs=c._lastModified||0;const localTs=D._lastModified||0;const localUnsynced=!window.LECTURE&&localTs>cloudTs&&baseTs===cloudTs&&cloudTs>0;if(localUnsynced){syncReady=true;await pushToCloud();}else{adoptCloud(c);syncReady=true;}if(pendingPush){pendingPush=false;}autoTermineAll();syncOk();}
+async function pullFromCloud(forceOverwrite=false){setSyncStatus('saving','Verification...');await loadFrais();try{if(!syncReady){await startupSync();return true;}const c=await fetchCloud();const cloudTs=c._lastModified||0;const localTs=D._lastModified||0;if(!window.LECTURE&&!forceOverwrite&&localTs>cloudTs&&baseTs===cloudTs){await pushToCloud();return true;}adoptCloud(c);syncOk();return true;}catch(e){setSyncStatus('err','Erreur reseau');return false;}}
 async function startSyncPolling(){if(window._syncPoll)clearInterval(window._syncPoll);window._syncPoll=setInterval(async()=>{setSyncStatus('saving','Verification...');if(await loadFrais()&&!document.getElementById('modal-container').innerHTML)refreshCurrentPage();try{if(!syncReady){await startupSync();updateHeader();refreshCurrentPage();return;}const c=await fetchCloud();const cloudTs=c._lastModified||0;lastCloudTs=cloudTs;if(cloudTs!==baseTs){const hadLocal=(D._lastModified||0)>baseTs;adoptCloud(c);autoTermineAll();updateHeader();if(!document.getElementById('modal-container').innerHTML)refreshCurrentPage();if(hadLocal)showConflictBanner();setSyncStatus('ok','Mis a jour '+(new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})));}else{syncOk();}}catch(e){setSyncStatus('err','Erreur reseau');}},30000);}
 async function createBin(){return 'gh';}
 // ─── PRÉSENCE UTILISATEUR ─────────────────────────────────────────
@@ -118,7 +135,7 @@ function startPresencePolling(){
   presenceTimer=setInterval(()=>{pingPresence();checkOtherUsers();},30000);
 }
 
-function save(){if(__vue){__saveApres=true;return;}
+function save(){if(window.LECTURE){lectureRefus();return;}if(__vue){__saveApres=true;return;}
   if(lastCloudTs>0){
     const localTs=D._lastModified||0;const now=Date.now();
     if(lastCloudTs>localTs&&(now-lastCloudTs)<15000){
@@ -555,7 +572,7 @@ setupMonthCollapsibles('dashboard');}
 
 // ─── EXPORT & BACKUP ──────────────────────────────────────────────
 function backupJSON(){const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');const d=new Date();const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');a.href=url;a.download='backup_oneco_'+ds+'.json';a.click();URL.revokeObjectURL(url);localStorage.setItem('last_backup_date',d.toDateString());setSyncStatus('ok','Backup telecharge - '+ds);}
-function autoBackupIfNeeded(){if(!D.campagnes||D.campagnes.length===0)return;const lastBackup=localStorage.getItem('last_backup_date');const t=new Date().toDateString();if(lastBackup===t)return;setTimeout(()=>{if(D.campagnes&&D.campagnes.length>0){backupJSON();console.log('[BACKUP] Backup automatique quotidien effectue');}},10000);}
+function autoBackupIfNeeded(){if(!D.campagnes||D.campagnes.length===0)return;const lastBackup=localStorage.getItem('last_backup_date');const t=new Date().toDateString();if(lastBackup===t)return;setTimeout(()=>{if(!window.LECTURE&&D.campagnes&&D.campagnes.length>0){backupJSON();console.log('[BACKUP] Backup automatique quotidien effectue');}},10000);}
 function exportExcel(){if(typeof XLSX==='undefined'){alert('Librairie Excel non chargee.');return;}const wb=XLSX.utils.book_new();const wsCamp=XLSX.utils.aoa_to_sheet([['Nom','Agence','Type','Budget HT','TVA %','Retrocession %','Statut','Date facture','Echeance','CA HT reel','Charges','Marge','Taux'],...D.campagnes.map(c=>{const m=calcMarge(c.id);const p=m.ca_ht?Math.round(m.marge/m.ca_ht*100):0;return[c.nom,c.agence,c.type_campagne||'',c.budget_ht,c.tva_agence||20,c.retrocession_pct||0,c.statut,c.date_facture_emission||'',c.date_facture_echeance||'',m.ca_ht,m.charges,m.marge,p/100];})]);XLSX.utils.book_append_sheet(wb,wsCamp,'Campagnes');const wsCr=XLSX.utils.aoa_to_sheet([['Campagne','Emetteur','Createur','HT','TTC','TVA','Nb contenus','Type','Ref. facture','Date facture','Echeance paiement','Date paiement reelle','Statut','IBAN','BIC'],...D.createurs.map(cr=>{const c=getCamp(cr.campagne_id);return[c.nom||'',cr.emetteur||cr.nom||'',cr.createur||cr.handle||'',cr.montant_ht,crTTC(cr),cr.tva?'Oui':'Non',cr.nb_contenus,cr.type_contenus,cr.ref_facture||'',cr.date_facture||'',cr.date_paiement_souhaite||'',cr.date_paiement_reel||'',cr.statut,cr.iban||'',cr.bic||''];})]);XLSX.utils.book_append_sheet(wb,wsCr,'Createurs');const wsFc=XLSX.utils.aoa_to_sheet([['Campagne','Agence','N Facture','N PO','HT','TTC','Emission','Echeance','Date paiement reelle','Statut'],...D.factures_clients.map(f=>{const c=getCamp(f.campagne_id);return[c.nom||'',c.agence||'',isFakeFC(f)?'A facturer':f.numero,f.po||'',f.montant_ht,f.montant_ttc,f.date_emission||'',f.date_echeance||'',f.date_paiement_reel||'',f.statut];})]);XLSX.utils.book_append_sheet(wb,wsFc,'Factures clients');const rv=calcRetroRestant();const ca=D.factures_clients.filter(f=>!isFakeFC(f)).reduce((s,f)=>s+f.montant_ht,0);const caEnc=D.factures_clients.filter(f=>f.statut==='paye').reduce((s,f)=>s+f.montant_ht,0);const wsTb=XLSX.utils.aoa_to_sheet([['SYNTHESE',new Date().toLocaleDateString('fr-FR')],[''],['CA total HT',ca],['CA encaisse HT',caEnc],['CA a encaisser HT',ca-caEnc],[''],['Retrocession provisionnee',rv.provisionne],['Retrocession utilisee',rv.utilise],['Retrocession restante',rv.restant]]);XLSX.utils.book_append_sheet(wb,wsTb,'Synthese');XLSX.writeFile(wb,`campagnes_${today()}.xlsx`);}
 
 // ─── CONTRATS (stubs - page supprimee mais fonctions utilisees) ───
